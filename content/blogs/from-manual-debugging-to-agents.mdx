@@ -1,0 +1,39 @@
+---
+title: "From manual Python debugging to coding agents"
+date: "September 2026"
+isoDate: "2026-09-15"
+summary: "Why tracing bugs by hand early on gave me the instincts needed to direct AI coding agents reliably."
+---
+
+When I wrote my first Python programs—not long after my brother Ermiyas pointed me toward Software Engineering in Grade 12—I did not use AI coding assistants at all. Every bug had to be diagnosed by reading tracebacks line by line, inspecting state, fixing one assumption, watching it fail again, and reasoning through why.
+
+<MarginNote index={1}>
+That cycle—fail, read the stack trace, hypothesize, fix, re-run—builds an intuition you cannot shortcut. When your code finally passes after ten failed runs, the clarity sticks permanently.
+</MarginNote>
+
+## What manual debugging taught me
+
+Working through *Django 5 by Example*, SQL queries, and [O'Reilly software architecture courses](/certificates) without autocomplete doing the thinking forced three habits that still define how I build systems like [StudyVerse](/projects/studyverse), [MedFinder](/projects/medfinder), and [My Shop](/projects/my-shop):
+
+- **Boundaries matter:** Know exactly where validation happens, where database queries execute, and where external API calls can fail.
+- **Silent fallbacks are landmines:** Returning empty defaults or catching generic exceptions hides root causes until someone else has to clean up the mess.
+- **Read logs before guessing:** The answer is almost always in the exact failure message if you read it carefully.
+
+## How my workflow changed with AI agents
+
+Today, I use [AI coding agents](/notes/ai-coding-agents) extensively across backend services, frontend interfaces, and documentation. But my rule has flipped from *asking an assistant to guess a solution* to **acting as the system architect who reviews every boundary**:
+
+```python
+# Clear boundary validation beats silent fallback defaults
+def read_required_env(name: str) -> str:
+    value = os.environ.get(name)
+    if value is None or not value.strip():
+        raise RuntimeError(f"Missing required environment variable: {name}")
+    return value.strip()
+```
+
+When you already understand why explicit validation, normalized schemas, and indexed queries matter, coding agents let you move remarkably fast—without shipping fragile software you do not understand.
+
+## The balance going forward
+
+Tools will keep accelerating code generation. What keeps an engineer valuable is still judgment: deciding *what* to build, modeling data cleanly, protecting invariants, and verifying the real system end to end (see [Things I believe](/notes/things-i-believe) and my [engineering stack](/notes/stack-and-tools)).

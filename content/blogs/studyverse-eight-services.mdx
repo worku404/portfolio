@@ -1,0 +1,43 @@
+---
+title: "How I built StudyVerse with 8 Docker services"
+date: "November 2026"
+isoDate: "2026-11-25"
+summary: "Architecting a 10-app Django learning platform with sandboxed code execution, Chapa webhooks, Channels chat, and streaming AI."
+---
+
+Traditional course platforms are often passive video players. With [StudyVerse](/projects/studyverse), I wanted learners to read technical material, execute code right inside the browser, chat live with peers, and ask an AI study assistant about any highlighted line—without leaving the lesson.
+
+<MarginNote index={1}>
+[StudyVerse](/projects/studyverse) runs as a 10-app modular Django system covering catalog, instructor CMS, enrollment, progress, notes, analytics, payments, and API tokens.
+</MarginNote>
+
+## Separating workloads across eight containers
+
+Putting synchronous web views, persistent WebSocket connections, cron jobs, code execution, and Telegram polling inside a single process invites bottlenecks. Instead, [StudyVerse](/projects/studyverse) splits responsibilities cleanly behind Nginx (see my full [Django & FastAPI backends note](/notes/django-fastapi-architecture)):
+
+<ArchitectureExplorer />
+
+- **uWSGI** serves standard Django templates, REST endpoints, and Chapa checkout routes.
+- **Daphne (ASGI)** handles persistent `/ws/` connections for course chat rooms and live notifications.
+- **Celery & Beat** schedule daily announcements and process async VAPID Web Push alerts.
+- **Piston** isolates untrusted student code execution (Python, JavaScript, C++, Java) inside a sandboxed container.
+
+<YouTubeEmbed id="5erZg9-NdQ8" title="StudyVerse Full Platform Walkthrough" />
+
+## Streaming contextual Gemini help
+
+Learners rarely want to copy-paste an entire lesson just to understand one paragraph. In the study workspace, selecting any text opens a contextual popover backed by a streaming Gemini endpoint (`SSE`), letting students trigger *Explain*, *Summarize*, *Deep Dive*, or AI quiz generation directly from the highlighted phrase.
+
+![StudyVerse lesson workspace with Study AI sidebar](/images/projects/studyverse/learningdashboard.png)
+
+## Webhook-verified local payments
+
+Integrating **Chapa** for Ethiopian Birr (`ETB`) checkout required treating the webhook—not the browser redirect—as the source of truth (just like Stripe webhooks on [My Shop](/projects/my-shop)). Enrollment activation executes only after verifying the `HMAC-SHA256` signature on the incoming Chapa callback, preventing premature access or duplicate enrollments.
+
+![StudyVerse learner dashboard](/images/projects/studyverse/homepage.png)
+
+## Key takeaways
+
+1. Keep reverse-proxy routing rules explicit (`uWSGI` vs `Daphne`) from day one so real-time features never block standard requests.
+2. Isolate untrusted execution (`Piston`) completely away from your application network and database credentials.
+3. Combine web push and Telegram notifications—meeting learners where they actually check messages increases engagement immediately. Explore the full [StudyVerse case study](/projects/studyverse) or try the [live deployment](https://studyverse.pro.et).

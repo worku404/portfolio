@@ -1,0 +1,22 @@
+---
+title: "AI coding agents"
+date: "November 2026"
+isoDate: "2026-11-24"
+summary: "How I pair manual engineering discipline with coding agents for high-leverage delivery."
+order: 3
+---
+
+I learned Python by [tracing errors manually](/blogs/from-manual-debugging-to-agents) before AI coding tools became part of my daily workflow. That timing turned out to be a gift: when you already know how to read stack traces, design schemas, and spot bad abstractions, AI agents accelerate execution without eroding code quality.
+
+## Rules I enforce on every agent-assisted build
+
+1. **Specification before generation:** Define boundaries, data models, and invariants first—see [Things I believe](/notes/things-i-believe)—so the agent implements your design instead of inventing random architecture.
+2. **Zero silent fallbacks:** Require explicit input/env validation and forbid catch-all error swallowing.
+3. **One source of truth:** Never let parallel logic or duplicate constants slip into the codebase.
+4. **Verify after the final edit:** Typechecks, build passes, and real tests determine whether a task is done—not confident summaries.
+
+## Where agents shine most
+
+- Turning well-defined OpenAPI contracts (like on [BunaVision](/projects/bunavision)) into typed clients, schemas, and integration tests.
+- Generating boilerplate migrations, serializers, and structured documentation across [Django & FastAPI backends](/notes/django-fastapi-architecture) once core system boundaries are fixed.
+- Exploring unfamiliar codebases rapidly while keeping final architectural judgment firmly human.

@@ -1,0 +1,31 @@
+---
+title: "Engineering stack & tools"
+date: "November 2026"
+isoDate: "2026-11-22"
+summary: "The languages, frameworks, databases, and infrastructure tools I build with regularly."
+order: 4
+---
+
+I choose boring, proven infrastructure wherever possible so project complexity stays focused on the product problem. See how these tools come together across my [projects](/projects) and [Django & FastAPI backends note](/notes/django-fastapi-architecture).
+
+## Backend & APIs
+
+- **Python:** Django, Django REST Framework, FastAPI, Flask (used across [StudyVerse](/projects/studyverse), [MedFinder](/projects/medfinder), [BunaVision](/projects/bunavision), and [48ቱ የሥልጣን ሕጎች](/projects/48-laws-reader))
+- **Real-time & Async:** Django Channels, Daphne, Celery, Celery Beat, Redis pub/sub
+- **Auth & Security:** JWT (`SimpleJWT` with refresh rotation & blacklisting), RBAC, OAuth2, HMAC webhook verification
+
+## Data & Persistence
+
+- **PostgreSQL & PostGIS:** Relational modeling, `pg_trgm` fuzzy search, geospatial distance queries
+- **Redis:** Cache layer, broker, channel layer, recommendation scoring ([My Shop](/projects/my-shop))
+- **Cloud Storage:** AWS S3 ([BunaVision](/projects/bunavision)), Neon Serverless Postgres ([48ቱ የሥልጣን ሕጎች](/projects/48-laws-reader))
+
+## Frontend & Publishing
+
+- **TypeScript & React:** Next.js (App Router), Vite, Tailwind CSS, MDX
+
+## Infrastructure & Integrations
+
+- **Containers & Ops:** Docker, Docker Compose, Nginx, uWSGI, Gunicorn, GitHub Actions, Azure App Service, Vercel
+- **Payments & Messaging:** Chapa Payments, Stripe API, Telegram Bot API, VAPID Web Push
+- **AI Tooling:** Gemini API ([StudyVerse](/projects/studyverse), [BunaVision](/projects/bunavision), [Gold Blog](/projects/gold-blog)), OpenAI API, YOLOv8 / ONNX Runtime

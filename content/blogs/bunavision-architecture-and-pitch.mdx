@@ -1,0 +1,44 @@
+---
+title: "BunaVision: architecture and product storytelling"
+date: "October 2026"
+isoDate: "2026-10-31"
+summary: "Lessons from placing Top 5 out of 50+ teams at the AWS SBG AASTU 2026 Hackathon with an AI green coffee screening platform."
+---
+
+In October 2026, my team of five built [BunaVision](/projects/bunavision) for the AWS Student Builder Group AASTU Hackathon and placed among the **Top 5 finalist teams out of more than 50 competitors** ([view the finalist certificate](/certificates)). Looking back, the biggest lessons came equally from system design and from standing on stage in front of the judges.
+
+<MarginNote index={1}>
+[BunaVision](/projects/bunavision) screens pre-roast green coffee photos for primary and secondary defects—Full Black, Partial Black, and Coffee Husk—before lots travel hundreds of kilometers to central labs.
+</MarginNote>
+
+## Splitting one product into three clean contracts
+
+With five engineers working against a tight hackathon clock, a shared monolith would have caused constant merge conflicts. Early on, we split [BunaVision](/projects/bunavision) into three independent services connected through documented **OpenAPI contracts** (a core habit in [Django & FastAPI backends](/notes/django-fastapi-architecture)):
+
+1. **React + TypeScript Frontend** — photography protocol guidance, upload UX, and visual defect review.
+2. **FastAPI Backend (my ownership)** — authentication with strict per-user isolation, upload validation, **AWS S3** image storage, **PostgreSQL** assessment history, and bilingual English/Amharic **Gemini** report summaries.
+3. **YOLOv8 / ONNX Inference Service** — green coffee defect localization returning bounding boxes, counts, and confidence scores.
+
+<YouTubeEmbed id="df5U-16h1-U" title="BunaVision Demo Video" />
+
+![BunaVision annotated green coffee defect detections](/images/projects/bunavision/analysed-coffee.png)
+
+## Great engineering still needs clear storytelling
+
+Our team knew how clean our backend isolation and computer-vision pipeline were—yet our first pitch taught me an unforgettable lesson: **judges do not automatically see why your engineering is impressive unless you frame it in terms of user value and economic impact.**
+
+<ImagePair
+  leftSrc="/images/bio/aws-hackathon-slide1.jpg"
+  leftAlt="Worku presenting Ethiopia's coffee inspection gap slide"
+  leftCaption="Framing the rural grader shortage and export rejection cost."
+  rightSrc="/images/bio/aws-hackathon-slide2.jpg"
+  rightAlt="Worku presenting BunaVision final judging presentation"
+  rightCaption="Final judging pitch at the AWS SBG AASTU 2026 Hackathon."
+/>
+
+Once we led with the real problem—late defect discovery causing heavy pricing discounts or outright export rejections for Ethiopian washing stations and cooperatives—every architectural choice we made immediately made sense to both technical and business judges.
+
+## What I carry forward
+
+- **Document contracts early** when working in multi-developer teams.
+- **Pair technical metrics with economic reality:** latency and schema cleanliness matter because they directly decide whether a cooperative worker can trust a screening result on-site. Explore the full [BunaVision case study](/projects/bunavision) or test the [live app](https://buna-vision.vercel.app/).

@@ -1,0 +1,41 @@
+---
+title: "Things I believe"
+date: "November 2026"
+isoDate: "2026-11-27"
+summary: "Core engineering and work principles shaped by systems work, hackathons, and intensive training."
+order: 1
+---
+
+A short set of working principles I try to apply across code, product decisions, and collaboration.
+
+## Engineering foundations come first
+
+- Read the error traceback before reaching for a tool ([manual debugging matters](/blogs/from-manual-debugging-to-agents)).
+- Understand how HTTP, SQL queries, indexes, and processes work one layer beneath your framework.
+- Strong mental models make [AI coding agents](/notes/ai-coding-agents) a multiplier; weak fundamentals turn them into a trap.
+
+## Fail fast, never fail silently
+
+- Silent defaults, swallowed exceptions, and implicit fallbacks hide bugs until production turns them into outages.
+- Validate configuration and untrusted inputs right at the boundary with clear, actionable errors.
+- Separate *missing*, *empty*, *zero*, and *failed*—they never mean the same thing.
+
+## Consistency beats intensity spikes
+
+- Writing daily with my non-dominant hand for 21 days at [INSA Summer Camp](/notes/insa-summer-camp) proved a simple truth: daily repetition quietly compounds even when day-to-day progress feels invisible.
+- Small, verified commits beat massive unreviewed rewrites.
+
+## Great architecture creates parallel speed
+
+- Clear OpenAPI contracts and clean module boundaries—like we used on [BunaVision](/projects/bunavision)—let five engineers ship in parallel without stepping on each other.
+- Keep business rules, I/O boundaries, and external providers decoupled so services stay easy to test and swap.
+
+## Software exists for real users and real economics
+
+- Building a technically impressive backend is only half the job ([see our hackathon pitch lesson](/blogs/bunavision-architecture-and-pitch)).
+- Whether it is helping a patient locate nearby stock on [MedFinder](/projects/medfinder) or helping a washing station inspect green coffee on [BunaVision](/projects/bunavision), explain *why* the product matters to the person using or paying for it.
+
+## Communicate clearly in writing
+
+- Clear API docs, concise READMEs, and honest status notes save hours of meetings.
+- Never claim something works unless you ran it after your last change.

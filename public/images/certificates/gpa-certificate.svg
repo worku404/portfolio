@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" role="img" aria-label="AASTU Freshman 3.96 GPA Academic Record Placeholder">
+  <rect width="1200" height="840" fill="#21201e" />
+  <rect x="36" y="36" width="1128" height="768" rx="12" fill="#1b1a19" stroke="#3c3a35" stroke-width="2" />
+  <rect x="64" y="64" width="1072" height="712" rx="8" fill="none" stroke="#c5a467" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="8 6" />
+  <text x="600" y="190" text-anchor="middle" fill="#c5a467" font-family="Georgia, serif" font-size="24" letter-spacing="4">ADDIS ABABA SCIENCE AND TECHNOLOGY UNIVERSITY</text>
+  <text x="600" y="280" text-anchor="middle" fill="#eae6df" font-family="Georgia, serif" font-size="48" font-weight="600">Academic Excellence Verification</text>
+  <line x1="380" y1="320" x2="820" y2="320" stroke="#3c3a35" stroke-width="2" />
+  <text x="600" y="395" text-anchor="middle" fill="#b8b2a7" font-family="Georgia, serif" font-size="28">Awarded to Worku Wondoson — Software Engineering</text>
+  <text x="600" y="470" text-anchor="middle" fill="#eae6df" font-family="Georgia, serif" font-size="56" font-weight="700">3.96 / 4.00 GPA</text>
+  <text x="600" y="530" text-anchor="middle" fill="#9c968b" font-family="system-ui, sans-serif" font-size="22">Freshman Semester I &amp; Semester II • AASTU</text>
+  <rect x="260" y="610" width="680" height="86" rx="8" fill="#262422" stroke="#3c3a35" />
+  <text x="600" y="648" text-anchor="middle" fill="#d4cfc6" font-family="ui-monospace, monospace" font-size="18">SWAPPABLE PLACEHOLDER SLOT</text>
+  <text x="600" y="676" text-anchor="middle" fill="#9c968b" font-family="ui-monospace, monospace" font-size="15">Replace: public/images/certificates/gpa-certificate.svg</text>
+</svg>

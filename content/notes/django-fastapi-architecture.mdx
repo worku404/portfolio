@@ -1,0 +1,40 @@
+---
+title: "Django & FastAPI backends"
+date: "November 2026"
+isoDate: "2026-11-25"
+summary: "Patterns I rely on when structuring Django, DRF, Channels, PostGIS, and FastAPI services."
+order: 2
+---
+
+Across [StudyVerse](/projects/studyverse), [MedFinder](/projects/medfinder), [BunaVision](/projects/bunavision), and [My Shop](/projects/my-shop), a handful of architectural decisions have consistently prevented production pain.
+
+## Separate synchronous HTTP from real-time ASGI and background jobs
+
+Standard CRUD endpoints and Stripe/Chapa checkout handlers belong in a predictable HTTP worker (`uWSGI`, `Gunicorn`, or `uvicorn`), while persistent WebSockets and SSE streams run cleanly in an ASGI worker (`Daphne`) backed by Redis pub/sub. Heavy tasks—PDF invoice generation in [My Shop](/projects/my-shop), email alerts in [MedFinder](/projects/medfinder), or scheduled nudges in [StudyVerse](/projects/studyverse)—always move out of the request cycle into **Celery**.
+
+## Let PostgreSQL do the heavy lifting early
+
+Before adding dedicated search clusters or extra microservices, PostgreSQL usually solves the problem with far fewer moving parts:
+
+- **`pg_trgm` GIN indexes** handle typo-tolerant medicine search in [MedFinder](/projects/medfinder) and article discovery in [Gold Blog](/projects/gold-blog) natively.
+- **PostGIS `PointField(geography=True)`** handles real geodetic distance ranking right inside the query plan.
+- **`select_related` and `prefetch_related`** prevent N+1 query explosions on nested pharmacy or course endpoints.
+
+```python
+from django.contrib.gis.db.models.functions import Distance
+from django.contrib.postgres.search import TrigramSimilarity
+
+queryset = (
+    InventoryItem.objects.select_related("pharmacy", "medicine")
+    .annotate(
+        similarity=TrigramSimilarity("medicine__generic_name", query),
+        distance=Distance("pharmacy__location", user_point),
+    )
+    .filter(similarity__gt=0.2)
+    .order_by("distance", "-similarity")
+)
+```
+
+## Contract-first APIs unlock teams
+
+On [BunaVision](/projects/bunavision), agreeing on explicit OpenAPI schemas early allowed the React UI, FastAPI backend, and YOLOv8 computer-vision service to evolve independently across five developers. Explicit contracts turn integration week from guesswork into routine verification.
