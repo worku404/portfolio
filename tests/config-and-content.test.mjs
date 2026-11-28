@@ -85,6 +85,7 @@ test("all referenced public media paths exist on disk", async () => {
 
   checkPublic(profile.avatar);
   checkPublic(profile.cvUrl);
+  checkPublic("/images/home/addis-ababa.webp");
   for (const project of projects) {
     for (const shot of project.screenshots) {
       checkPublic(shot.src);

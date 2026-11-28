@@ -82,7 +82,7 @@ html.dark .shiki span {
 
 @media (min-width: 960px) {
   .home-layout {
-    grid-template-columns: minmax(0, 640px) minmax(320px, 470px);
+    grid-template-columns: minmax(0, 640px) minmax(340px, 500px);
     justify-content: space-between;
     align-items: start;
     gap: clamp(3rem, 6vw, 7rem);
@@ -326,47 +326,10 @@ html.dark .shiki span {
   border: 1px solid var(--border);
 }
 
-.home-painting svg {
+.home-painting img {
   display: block;
   width: 100%;
   height: auto;
-}
-
-@keyframes gentle-cloud-drift {
-  0%,
-  100% {
-    transform: translateX(0px);
-  }
-  50% {
-    transform: translateX(10px);
-  }
-}
-
-@keyframes gentle-foliage-sway {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(1.1deg);
-  }
-}
-
-.home-painting-clouds {
-  animation: gentle-cloud-drift 18s ease-in-out infinite;
-}
-
-.home-painting-sway {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: gentle-foliage-sway 7s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-painting-clouds,
-  .home-painting-sway {
-    animation: none;
-  }
 }
 
 .bio-gallery {

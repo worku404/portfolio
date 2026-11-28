@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BioSection } from "@/components/BioSection";
-import { JourneyIllustration } from "@/components/JourneyIllustration";
+import { HomeVisual } from "@/components/HomeVisual";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { profile } from "@/data/profile";
@@ -72,8 +72,8 @@ export default function HomePage() {
         <SiteFooter />
       </div>
 
-      <aside className="home-visual" aria-label="Journey illustration">
-        <JourneyIllustration />
+      <aside className="home-visual" aria-label="Addis Ababa skyline">
+        <HomeVisual />
       </aside>
     </div>
   );
