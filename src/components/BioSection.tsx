@@ -207,9 +207,9 @@ export function BioSection() {
                   caption: "On site in 2024 before starting at AASTU.",
                 },
                 {
-                  src: "/images/bio/aastu-freshman-sec18.webp",
-                  alt: "AASTU Freshman Section 18 classmates",
-                  caption: "Freshman Section 18 at AASTU in Addis Ababa.",
+                  src: "/images/bio/pre-aastu-airport-peers.webp",
+                  alt: "Worku with peers in front of an Ethiopian Airlines aircraft before starting university",
+                  caption: "With peers beside the plane before starting at AASTU.",
                 },
               ]}
             />
@@ -239,9 +239,9 @@ export function BioSection() {
             <BioPair
               items={[
                 {
-                  src: "/images/placeholders/python-debugging-setup.svg",
-                  alt: "Placeholder for early manual Python debugging workflow",
-                  caption: "Learning Python and Django before relying on AI tools.",
+                  src: "/images/bio/aastu-freshman-sec18.webp",
+                  alt: "AASTU Freshman Section 18 classmates",
+                  caption: "Freshman Section 18 at AASTU in Addis Ababa.",
                 },
                 {
                   src: "/images/certificates/gpa-certificate.svg",

@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Caveat, Inter, JetBrains_Mono, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
@@ -120,6 +121,7 @@ export default function RootLayout({
             <article className="content-frame">{children}</article>
           </main>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );

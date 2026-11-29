@@ -48,4 +48,3 @@ Replace these files directly (keeping the exact filenames) whenever you want to 
 - `public/images/certificates/gpa-certificate.svg`
 - `public/images/placeholders/early-tinkering.svg`
 - `public/images/placeholders/highschool-study.svg`
-- `public/images/placeholders/python-debugging-setup.svg`
