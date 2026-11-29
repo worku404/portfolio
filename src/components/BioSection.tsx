@@ -207,7 +207,7 @@ export function BioSection() {
                   caption: "On site in 2024 before starting at AASTU.",
                 },
                 {
-                  src: "/images/bio/pre-aastu-airport-peers.webp",
+                  src: "/images/bio/constractionceramic.webp",
                   alt: "Worku with peers in front of an Ethiopian Airlines aircraft before starting university",
                   caption: "With peers beside the plane before starting at AASTU.",
                 },

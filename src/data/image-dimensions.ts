@@ -8,6 +8,7 @@ export interface ImageDimensions {
 
 export const IMAGE_DIMENSIONS: Readonly<Record<string, ImageDimensions>> = {
   "/images/avatar/worku.webp": { width: 800, height: 1096 },
+  "/images/bio/a.webp": { width: 1003, height: 1004 },
   "/images/bio/aastu-freshman-sec18.webp": { width: 640, height: 640 },
   "/images/bio/aws-hackathon-slide1.webp": { width: 1280, height: 720 },
   "/images/bio/aws-hackathon-slide2.webp": { width: 1280, height: 960 },
@@ -16,7 +17,6 @@ export const IMAGE_DIMENSIONS: Readonly<Record<string, ImageDimensions>> = {
   "/images/bio/constractionceramic.webp": { width: 960, height: 1280 },
   "/images/bio/construction-2024.webp": { width: 960, height: 1280 },
   "/images/bio/flight-bahir-dar.webp": { width: 1280, height: 624 },
-  "/images/bio/g12-award-parents.webp": { width: 1003, height: 1004 },
   "/images/bio/insa/Day 12 Note about my high school physchologiest infliencer.webp": { width: 960, height: 1280 },
   "/images/bio/insa/Day 16 about note about my future  self.webp": { width: 960, height: 1280 },
   "/images/bio/insa/Day 18  and writing onthings i do daily.webp": { width: 960, height: 1280 },
@@ -30,6 +30,7 @@ export const IMAGE_DIMENSIONS: Readonly<Record<string, ImageDimensions>> = {
   "/images/bio/insa/dorm with dormates.webp": { width: 1280, height: 720 },
   "/images/bio/insa/dorm with kumala.webp": { width: 960, height: 1280 },
   "/images/bio/insa/dormate final day.webp": { width: 1280, height: 960 },
+  "/images/bio/insa/g12-award-parents.webp": { width: 720, height: 1280 },
   "/images/bio/insa/graduation final.webp": { width: 1280, height: 853 },
   "/images/bio/insa/graduation the whole students high priority image.webp": { width: 1280, height: 865 },
   "/images/bio/insa/insa main office.webp": { width: 474, height: 266 },
