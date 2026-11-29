@@ -4,6 +4,18 @@ export interface ProjectMedia {
   readonly caption: string;
 }
 
+/** Feature block for the StudyVerse editorial gallery */
+export interface StudyVerseFeatureData {
+  readonly darkSrc: string;
+  readonly lightSrc: string;
+  readonly alt: string;
+  readonly label: string;
+  readonly description: string;
+  readonly mobileSrc?: string;
+  readonly mobileLightSrc?: string;
+  readonly mobileAlt?: string;
+}
+
 export interface ProjectItem {
   readonly slug: string;
   readonly title: string;
@@ -20,6 +32,7 @@ export interface ProjectItem {
   readonly highlights: readonly string[];
   readonly architectureNotes: readonly string[];
   readonly screenshots: readonly ProjectMedia[];
+  readonly studyverseFeatures?: readonly StudyVerseFeatureData[];
 }
 
 export const projects: readonly ProjectItem[] = [
@@ -66,15 +79,99 @@ export const projects: readonly ProjectItem[] = [
         alt: "StudyVerse public landing page and mobile preview",
         caption: "Public storefront introducing AI-assisted interactive courses.",
       },
+    ],
+    studyverseFeatures: [
       {
-        src: "/images/projects/studyverse/homepage.webp",
-        alt: "StudyVerse learner dashboard showing progress ring and enrolled courses",
-        caption: "Authenticated learner dashboard with course completion telemetry and study streaks.",
+        darkSrc: "/images/projects/studyverse/homepage.webp",
+        lightSrc: "/images/projects/studyverse/homepage-light.webp",
+        alt: "StudyVerse learner dashboard",
+        label: "Personalized Dashboard",
+        description:
+          "Shows your 4 most recently studied courses, best-matched recommended enrollments, in-progress goals due today, and your 5 most recent notes — all updated in real time.",
+        mobileSrc: "/images/projects/studyverse/mobile-home.webp",
+        mobileLightSrc: "/images/projects/studyverse/mobile-home-light.webp",
+        mobileAlt: "StudyVerse learner dashboard on mobile",
       },
       {
-        src: "/images/projects/studyverse/learningdashboard.webp",
-        alt: "StudyVerse lesson view with Study AI sidebar explaining selected text",
-        caption: "Lesson reader with inline text-selection AI popover (`Study AI`).",
+        darkSrc: "/images/projects/studyverse/learningdashboard.webp",
+        lightSrc: "/images/projects/studyverse/learningdashboard-light.webp",
+        alt: "StudyVerse lesson workspace with inline AI and note capture",
+        label: "Smart Learning Workspace",
+        description:
+          "Instant inline Ask AI pops up when you hover any difficult concept, explaining it right in front of the page. Highlight any passage to capture it as a note with one click — saved and organized automatically.",
+        mobileSrc: "/images/projects/studyverse/mobile-learning.webp",
+        mobileLightSrc:
+          "/images/projects/studyverse/mobile-learning-light.webp",
+        mobileAlt: "StudyVerse lesson workspace on mobile",
+      },
+      {
+        darkSrc: "/images/projects/studyverse/learningpagecodeexcution.webp",
+        lightSrc:
+          "/images/projects/studyverse/learningpagecodeexcution-light.webp",
+        alt: "StudyVerse learning page with code execution panel",
+        label: "Sandboxed Code Execution",
+        description:
+          "Piston-powered sandboxed execution for Python, JavaScript, C++, and Java — scoped and isolated per run. Stream YouTube or locally uploaded video, view PDFs and images inline, and track your exact cumulative study time automatically.",
+      },
+      {
+        darkSrc: "/images/projects/studyverse/notes.webp",
+        lightSrc: "/images/projects/studyverse/notes-light.webp",
+        alt: "StudyVerse notes editor",
+        label: "Agentic Note Editor",
+        description:
+          "Quill-based rich editor with inline Ask AI, H1–H6 headings, bullets, and ordered lists. Supports agentic note-writing assistance, automatic save mode, and read-only published date — so your notes are never lost.",
+      },
+      {
+        darkSrc: "/images/projects/studyverse/dedicated-ai.webp",
+        lightSrc: "/images/projects/studyverse/dedicated-ai-light.webp",
+        alt: "StudyVerse standalone AI assistant page",
+        label: "Dedicated AI Assistant",
+        description:
+          "Full-screen AI study companion with rich-text formatted responses, persistent multi-turn chat history across sessions, model selection, and embedded video lecture suggestions tailored to your question.",
+      },
+      {
+        darkSrc: "/images/projects/studyverse/goal-creation.webp",
+        lightSrc: "/images/projects/studyverse/goal-creation-light.webp",
+        alt: "StudyVerse AI goal creation flow",
+        label: "AI Goal Creation",
+        description:
+          "AI analyzes your past 7-day learning habits — most effective day, peak study hours, and enrolled courses — to suggest the right goal, time, and schedule. Manual creation also supported. Once created, it auto-tracks study time for that course and sends a congratulatory push notification the moment you hit your target.",
+      },
+      {
+        darkSrc: "/images/projects/studyverse/courses.webp",
+        lightSrc: "/images/projects/studyverse/courses-light.webp",
+        alt: "StudyVerse paginated course catalog",
+        label: "Course Catalog",
+        description:
+          "Paginated course listings with enrollment counts, difficulty level, instructor profile, category filters, and full-text search — so students find exactly what they need without scrolling through noise.",
+      },
+      {
+        darkSrc: "/images/projects/studyverse/weekly-progress.webp",
+        lightSrc: "/images/projects/studyverse/weekly-progress-light.webp",
+        alt: "StudyVerse weekly progress analytics",
+        label: "Progress Analytics",
+        description:
+          "Visual dashboards for daily, weekly, and monthly study hours, most productive day of the week, and top-enrolled courses — giving students a clear picture of how their effort compounds over time.",
+        mobileSrc: "/images/projects/studyverse/mobile-weekly.webp",
+        mobileLightSrc:
+          "/images/projects/studyverse/mobile-weekly-progress-light.webp",
+        mobileAlt: "StudyVerse weekly progress on mobile",
+      },
+      {
+        darkSrc: "/images/projects/studyverse/monthly-progress.webp",
+        lightSrc: "/images/projects/studyverse/monthly-progress-light.webp",
+        alt: "StudyVerse monthly progress analytics",
+        label: "Monthly Trends",
+        description:
+          "Month-by-month study hour totals with heatmap-style breakdowns, top-course rankings, and productive-day highlights — allowing long-term goal review and habit calibration.",
+      },
+      {
+        darkSrc: "/images/projects/studyverse/settings-lang-certificat.webp",
+        lightSrc: "/images/projects/studyverse/settings-lang-cert-light.webp",
+        alt: "StudyVerse settings showing language selection and certificate",
+        label: "Localization & Certificates",
+        description:
+          "Platform-wide Amharic, Afaan Oromoo, and English language support. Automatically generates a certificate on course completion. Telegram bot integration delivers daily goal reminders and progress updates to your phone.",
       },
     ],
   },

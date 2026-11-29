@@ -626,3 +626,145 @@ html:not(.dark) .home-painting .home-painting-dark {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ─── StudyVerse feature-block gallery ─────────────────────────────────────── */
+
+.sv-gallery {
+  margin: 2.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+}
+
+@media (min-width: 760px) {
+  .sv-gallery {
+    width: min(1100px, calc(100vw - 3rem));
+    margin-left: 50%;
+    transform: translateX(-50%);
+    gap: 4.5rem;
+  }
+}
+
+/* Each feature block: stacked on mobile, side-by-side on desktop */
+.sv-feature-block {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.4rem;
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .sv-feature-block {
+    grid-template-columns: minmax(240px, 0.85fr) minmax(0, 2.15fr);
+    gap: 2.75rem;
+  }
+
+  /* Reversed: visuals left, text right */
+  .sv-feature-block--reversed {
+    grid-template-columns: minmax(0, 2.15fr) minmax(240px, 0.85fr);
+  }
+
+  .sv-feature-block--reversed .sv-feature-text {
+    order: 2;
+  }
+
+  .sv-feature-block--reversed .sv-feature-visuals {
+    order: 1;
+  }
+}
+
+/* Text side */
+.sv-feature-label {
+  display: inline-block;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.sv-feature-text p.sv-feature-desc {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--text-secondary, var(--text-muted));
+}
+
+/* Visuals container: desktop frame + optional mobile frame side by side */
+.sv-feature-visuals {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+/* Desktop screenshot frame */
+.sv-desktop-frame {
+  flex: 1;
+  margin: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+  /* subtle tilt — alternating per block */
+  transform: rotate(-0.6deg);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sv-feature-block--reversed .sv-desktop-frame {
+  transform: rotate(0.6deg);
+}
+
+.sv-desktop-frame:hover,
+.sv-feature-block--reversed .sv-desktop-frame:hover {
+  transform: rotate(0deg) scale(1.012);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
+}
+
+/* Mobile screenshot frame */
+.sv-mobile-frame {
+  flex: 0 0 auto;
+  width: 105px;
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  transform: rotate(1.2deg);
+  transition: transform 0.25s ease;
+}
+
+@media (min-width: 760px) {
+  .sv-mobile-frame {
+    width: 155px;
+  }
+}
+
+.sv-mobile-frame:hover {
+  transform: rotate(0deg) scale(1.04);
+}
+
+/* Shared image wrapper — stacks both theme variants, only one visible */
+.sv-img-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.sv-img-wrap--mobile {
+  /* portrait images: let height follow natural aspect ratio */
+}
+
+/* Both images sit in flow; inactive one is display:none via theme rules below */
+.sv-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+/* Theme switching: same mechanism as HomeVisual (.home-painting) */
+html.dark .sv-img--light,
+html:not(.dark) .sv-img--dark {
+  display: none;
+}

@@ -4,6 +4,7 @@ import { ArticleShell } from "@/components/ArticleShell";
 import { LinkifyText } from "@/components/LinkifyText";
 import { YouTubeEmbed } from "@/components/MdxRenderer";
 import { ShowcaseImage } from "@/components/ShowcaseImage";
+import { StudyVerseGallery } from "@/components/StudyVerseGallery";
 import { getProjectBySlug, projects } from "@/data/projects";
 
 interface ProjectPageProps {
@@ -113,6 +114,13 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
                 />
               ))}
             </div>
+          </>
+        )}
+
+        {project.studyverseFeatures && project.studyverseFeatures.length > 0 && (
+          <>
+            <h2>Feature Walkthrough</h2>
+            <StudyVerseGallery features={project.studyverseFeatures} />
           </>
         )}
       </div>
