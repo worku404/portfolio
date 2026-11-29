@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArticleShell } from "@/components/ArticleShell";
 import { LinkifyText } from "@/components/LinkifyText";
 import { YouTubeEmbed } from "@/components/MdxRenderer";
+import { ShowcaseImage } from "@/components/ShowcaseImage";
 import { getProjectBySlug, projects } from "@/data/projects";
 
 interface ProjectPageProps {
@@ -103,22 +103,14 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
         {project.screenshots.length > 0 && (
           <>
             <h2>Interface &amp; System Views</h2>
-            <div className="space-y-6">
+            <div>
               {project.screenshots.map((shot) => (
-                <figure key={shot.src} className="my-4">
-                  <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--bg-elevated)]">
-                    <Image
-                      src={shot.src}
-                      alt={shot.alt}
-                      width={1280}
-                      height={760}
-                      className="my-0 h-auto w-full border-0 object-cover"
-                    />
-                  </div>
-                  <figcaption className="mt-2 font-sans text-xs text-[var(--text-muted)]">
-                    {shot.caption}
-                  </figcaption>
-                </figure>
+                <ShowcaseImage
+                  key={shot.src}
+                  src={shot.src}
+                  alt={shot.alt}
+                  caption={shot.caption}
+                />
               ))}
             </div>
           </>

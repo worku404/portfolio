@@ -28,13 +28,13 @@ Putting synchronous web views, persistent WebSocket connections, cron jobs, code
 
 Learners rarely want to copy-paste an entire lesson just to understand one paragraph. In the study workspace, selecting any text opens a contextual popover backed by a streaming Gemini endpoint (`SSE`), letting students trigger *Explain*, *Summarize*, *Deep Dive*, or AI quiz generation directly from the highlighted phrase.
 
-![StudyVerse lesson workspace with Study AI sidebar](/images/projects/studyverse/learningdashboard.png)
+![StudyVerse lesson workspace with Study AI sidebar](/images/projects/studyverse/learningdashboard.webp)
 
 ## Webhook-verified local payments
 
 Integrating **Chapa** for Ethiopian Birr (`ETB`) checkout required treating the webhook—not the browser redirect—as the source of truth (just like Stripe webhooks on [My Shop](/projects/my-shop)). Enrollment activation executes only after verifying the `HMAC-SHA256` signature on the incoming Chapa callback, preventing premature access or duplicate enrollments.
 
-![StudyVerse learner dashboard](/images/projects/studyverse/homepage.png)
+![StudyVerse learner dashboard](/images/projects/studyverse/homepage.webp)
 
 ## Key takeaways
 

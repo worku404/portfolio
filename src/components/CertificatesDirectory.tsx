@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { LinkifyText } from "@/components/LinkifyText";
 import type { CertificateItem } from "@/data/certificates";
+import { getImageDimensions } from "@/data/image-dimensions";
 
 interface CertificatesDirectoryProps {
   readonly featured: readonly CertificateItem[];
@@ -42,17 +43,21 @@ function CertificateEntry({ item }: { readonly item: CertificateItem }) {
         </ul>
       )}
 
-      {item.badgeImage && (
-        <div className="mt-4 max-w-xs overflow-hidden rounded-md border border-[var(--border)] bg-[var(--bg-elevated)]">
-          <Image
-            src={item.badgeImage}
-            alt={item.title}
-            width={640}
-            height={448}
-            className="h-auto w-full object-contain"
-          />
-        </div>
-      )}
+      {item.badgeImage && (() => {
+        const dims = getImageDimensions(item.badgeImage);
+        return (
+          <div className="mt-4 max-w-xs overflow-hidden rounded-md border border-[var(--border)] bg-[var(--bg-elevated)]">
+            <Image
+              src={item.badgeImage}
+              alt={item.title}
+              width={dims.width}
+              height={dims.height}
+              sizes="(max-width: 640px) 100vw, 320px"
+              className="h-auto w-full object-contain"
+            />
+          </div>
+        );
+      })()}
 
       {item.fileUrl && (
         <div className="mt-3 font-sans text-xs">

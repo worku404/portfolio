@@ -130,7 +130,7 @@ export function BioSection() {
             <BioPair
               items={[
                 {
-                  src: "/images/bio/childhood-10yo.jpg",
+                  src: "/images/bio/childhood-10yo.webp",
                   alt: "Worku Wondoson at age 10 in Debre Birhan",
                   caption: "At ten years old in Debre Birhan.",
                 },
@@ -153,7 +153,7 @@ export function BioSection() {
             <BioPair
               items={[
                 {
-                  src: "/images/bio/brother-erimiyas.jpg",
+                  src: "/images/bio/brother-erimiyas.webp",
                   alt: "Worku's brother Ermiyas surrounded by architectural models and drawings",
                   caption:
                     "My brother Ermiyas, who introduced me to Software Engineering.",
@@ -179,12 +179,12 @@ export function BioSection() {
             <BioPair
               items={[
                 {
-                  src: "/images/bio/g12-award-parents.jpg",
+                  src: "/images/bio/g12-award-parents.webp",
                   alt: "Worku with father Yosef and mother Amelework at the Grade 12 award ceremony",
                   caption: "With my father Yosef and mother Amelework at the G12 award.",
                 },
                 {
-                  src: "/images/bio/flight-bahir-dar.jpg",
+                  src: "/images/bio/flight-bahir-dar.webp",
                   alt: "Flight to Bahir Dar for the Amhara Region academic recognition ceremony",
                   caption: "Flying to Bahir Dar for the regional honors ceremony.",
                 },
@@ -202,12 +202,12 @@ export function BioSection() {
             <BioPair
               items={[
                 {
-                  src: "/images/bio/construction-2024.jpg",
+                  src: "/images/bio/construction-2024.webp",
                   alt: "Worku working on a construction site in 2024 wearing hard hat and gloves",
                   caption: "On site in 2024 before starting at AASTU.",
                 },
                 {
-                  src: "/images/bio/aastu-freshman-sec18.jpg",
+                  src: "/images/bio/aastu-freshman-sec18.webp",
                   alt: "AASTU Freshman Section 18 classmates",
                   caption: "Freshman Section 18 at AASTU in Addis Ababa.",
                 },
@@ -272,12 +272,12 @@ export function BioSection() {
             <BioPair
               items={[
                 {
-                  src: "/images/bio/insa-security-banner.jpg",
+                  src: "/images/bio/insa/insa-security-banner.webp",
                   alt: "Worku at the INSA 5th Round Cyber Talent Summer Camp next to Security Systems banner",
                   caption: "INSA 5th Round Cyber Talent Summer Camp (2026).",
                 },
                 {
-                  src: "/images/bio/insa-camp-peers.jpg",
+                  src: "/images/bio/insa/insa-camp-peers.webp",
                   alt: "Worku with peers at the INSA Cyber Talent Summer Camp",
                   caption: "Collaborating with camp teammates and dormmates.",
                 },
@@ -306,12 +306,12 @@ export function BioSection() {
             <BioPair
               items={[
                 {
-                  src: "/images/bio/aws-hackathon-slide1.jpg",
+                  src: "/images/bio/aws-hackathon-slide1.webp",
                   alt: "Worku pitching BunaVision on stage explaining Ethiopia's coffee inspection bottleneck",
                   caption: "Presenting the coffee-sector inspection bottleneck.",
                 },
                 {
-                  src: "/images/bio/aws-hackathon-slide2.jpg",
+                  src: "/images/bio/aws-hackathon-slide2.webp",
                   alt: "Worku presenting BunaVision AI-Powered Green Coffee Quality Pre-Assessment title slide",
                   caption: "Top 5 finalist pitch at AWS SBG AASTU 2026 Hackathon.",
                 },

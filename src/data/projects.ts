@@ -62,17 +62,17 @@ export const projects: readonly ProjectItem[] = [
     ],
     screenshots: [
       {
-        src: "/images/projects/studyverse/landingpage.png",
+        src: "/images/projects/studyverse/landingpage.webp",
         alt: "StudyVerse public landing page and mobile preview",
         caption: "Public storefront introducing AI-assisted interactive courses.",
       },
       {
-        src: "/images/projects/studyverse/homepage.png",
+        src: "/images/projects/studyverse/homepage.webp",
         alt: "StudyVerse learner dashboard showing progress ring and enrolled courses",
         caption: "Authenticated learner dashboard with course completion telemetry and study streaks.",
       },
       {
-        src: "/images/projects/studyverse/learningdashboard.png",
+        src: "/images/projects/studyverse/learningdashboard.webp",
         alt: "StudyVerse lesson view with Study AI sidebar explaining selected text",
         caption: "Lesson reader with inline text-selection AI popover (`Study AI`).",
       },
@@ -114,17 +114,17 @@ export const projects: readonly ProjectItem[] = [
     ],
     screenshots: [
       {
-        src: "/images/projects/bunavision/home.png",
+        src: "/images/projects/bunavision/home.webp",
         alt: "BunaVision overview page with optical defect localization preview",
         caption: "Landing interface presenting optical pre-roast inspection for Ethiopian washing stations.",
       },
       {
-        src: "/images/projects/bunavision/bunaanalyse.png",
+        src: "/images/projects/bunavision/bunaanalyse.webp",
         alt: "BunaVision upload and photography protocol screen",
         caption: "Sample upload workflow with flat-tray photography validation guidance.",
       },
       {
-        src: "/images/projects/bunavision/analysed-coffee.png",
+        src: "/images/projects/bunavision/analysed-coffee.webp",
         alt: "Annotated green coffee beans showing Partial Black, Full Black, and Coffee Husk detections",
         caption: "Model output highlighting Partial Black, Full Black, and Coffee Husk defects with confidence scores.",
       },
@@ -167,17 +167,17 @@ export const projects: readonly ProjectItem[] = [
     ],
     screenshots: [
       {
-        src: "/images/projects/medfinder/home-page.jpg",
+        src: "/images/projects/medfinder/home-page.webp",
         alt: "MedFinder landing page and mobile medicine card",
         caption: "Responsive discovery UI pairing fuzzy medicine search with live stock indicators.",
       },
       {
-        src: "/images/projects/medfinder/pharmacy-page.png",
+        src: "/images/projects/medfinder/pharmacy-page.webp",
         alt: "MedFinder pharmacy detail view with Addis Ababa Leaflet route map",
         caption: "Geospatial pharmacy profile calculating distance and turn-by-turn routes across Addis Ababa.",
       },
       {
-        src: "/images/projects/medfinder/customer-to-pharmacist-chat.png",
+        src: "/images/projects/medfinder/customer-to-pharmacist-chat.webp",
         alt: "Real-time patient-to-pharmacist WebSocket chat with prescription photo attachment",
         caption: "Live patient–pharmacist consultation thread supporting prescription image verification.",
       },
@@ -246,17 +246,17 @@ export const projects: readonly ProjectItem[] = [
     ],
     screenshots: [
       {
-        src: "/images/projects/myshop/home-page.png",
+        src: "/images/projects/myshop/home-page.webp",
         alt: "My Shop localized product storefront",
         caption: "Localized storefront with English, Spanish, and Amharic switcher.",
       },
       {
-        src: "/images/projects/myshop/checkout-flow.png",
+        src: "/images/projects/myshop/checkout-flow.webp",
         alt: "My Shop checkout screen showing coupon discount and shipping calculation",
         caption: "Checkout view applying percentage coupons and dynamic shipping.",
       },
       {
-        src: "/images/projects/myshop/admin-order-detail.png",
+        src: "/images/projects/myshop/admin-order-detail.webp",
         alt: "My Shop product detail page for Ethiopian Coffee",
         caption: "Product detail and cart workflow.",
       },
@@ -291,7 +291,7 @@ export const projects: readonly ProjectItem[] = [
     ],
     screenshots: [
       {
-        src: "/images/projects/goldblog/preview.png",
+        src: "/images/projects/goldblog/preview.webp",
         alt: "Gold Blog interface with AI assistant sidebar and article cards",
         caption: "Dark-mode blog dashboard pairing tagged technical articles with an inline Gemini chat sidebar.",
       },
@@ -318,7 +318,7 @@ export const projects: readonly ProjectItem[] = [
     ],
     screenshots: [
       {
-        src: "/images/projects/wmark/preview.png",
+        src: "/images/projects/wmark/preview.webp",
         alt: "W-Mark dashboard showing bookmarked image activity stream and bookmarklet",
         caption: "Dashboard activity stream and bookmarklet launcher.",
       },

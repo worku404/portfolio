@@ -1,11 +1,13 @@
 import { evaluate } from "@mdx-js/mdx";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
 import { codeToHtml } from "shiki";
 import { ArchitectureExplorer } from "@/components/InteractiveFlow";
+import { PolaroidGallery } from "@/components/PolaroidGallery";
+import { ShowcaseImage } from "@/components/ShowcaseImage";
 
 interface ImagePairProps {
   readonly leftSrc: string;
@@ -147,6 +149,48 @@ async function PreBlock({ children }: { readonly children?: ReactNode }) {
   return <pre>{children}</pre>;
 }
 
+interface MdxImageProps {
+  readonly src?: string;
+  readonly alt?: string;
+  readonly title?: string;
+}
+
+function MdxImage({ src, alt, title }: MdxImageProps) {
+  if (!src) {
+    throw new Error("Markdown image is missing a required src attribute.");
+  }
+  if (typeof alt !== "string") {
+    throw new Error(`Markdown image "${src}" is missing a required alt attribute.`);
+  }
+  if (!src.startsWith("/")) {
+    return (
+      <figure className="article-showcase">
+        <div className="article-showcase-frame">
+          {/* External markdown images bypass the local public/images dimensions manifest. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={alt} className="article-showcase-img" />
+        </div>
+        {title && <figcaption className="article-showcase-caption">{title}</figcaption>}
+      </figure>
+    );
+  }
+  return <ShowcaseImage src={src} alt={alt} caption={title} />;
+}
+
+function isImageElement(node: ReactNode): boolean {
+  return isValidElement(node) && node.type === MdxImage;
+}
+
+function MdxParagraph({ children }: { readonly children?: ReactNode }) {
+  if (isImageElement(children)) {
+    return <>{children}</>;
+  }
+  if (Array.isArray(children) && children.length === 1 && isImageElement(children[0])) {
+    return <>{children}</>;
+  }
+  return <p>{children}</p>;
+}
+
 function MdxLink({
   href,
   children,
@@ -182,8 +226,11 @@ export async function MdxRenderer({ source }: MdxRendererProps) {
       <MDXContent
         components={{
           a: MdxLink,
+          img: MdxImage,
+          p: MdxParagraph,
           pre: PreBlock,
           ImagePair,
+          PolaroidGallery,
           YouTubeEmbed,
           MarginNote,
           Callout,

@@ -66,7 +66,7 @@ export const certificates: readonly CertificateItem[] = [
       "Informed how I structured StudyVerse's 8-service stack and BunaVision's decoupled OpenAPI services.",
     ],
     fileUrl: "/certificates/oreilly-software-architecture-basics.pdf",
-    badgeImage: "/images/certificates/oreilly-software-architecture.jpg",
+    badgeImage: "/images/certificates/oreilly-software-architecture.webp",
   },
   {
     id: "oreilly-django-guide",
@@ -81,7 +81,7 @@ export const certificates: readonly CertificateItem[] = [
       "Applied directly to StudyVerse, MedFinder, My Shop, and Gold Blog.",
     ],
     fileUrl: "/certificates/oreilly-django-web-framework-guide.pdf",
-    badgeImage: "/images/certificates/oreilly-django-web-framework.jpg",
+    badgeImage: "/images/certificates/oreilly-django-web-framework.webp",
   },
   {
     id: "oreilly-algorithms",
@@ -95,7 +95,7 @@ export const certificates: readonly CertificateItem[] = [
       "Reasoning about time/space budgets before writing database queries or search indexing logic.",
     ],
     fileUrl: "/certificates/oreilly-algorithms-lecture-series.pdf",
-    badgeImage: "/images/certificates/oreilly-algorithms.jpg",
+    badgeImage: "/images/certificates/oreilly-algorithms.webp",
   },
   {
     id: "oreilly-pytorch",
@@ -122,7 +122,7 @@ export const certificates: readonly CertificateItem[] = [
       "Practical patterns for observability, evals, and guarding AI-powered features in production backends.",
     ],
     fileUrl: "/certificates/oreilly-ml-summit-2025.pdf",
-    badgeImage: "/images/certificates/oreilly-ml-summit-2025.png",
+    badgeImage: "/images/certificates/oreilly-ml-summit-2025.webp",
   },
   {
     id: "oreilly-learning-sql",
@@ -136,7 +136,7 @@ export const certificates: readonly CertificateItem[] = [
       "Writing explicit, index-friendly SQL patterns that pair cleanly with PostgreSQL, PostGIS, and Django ORM.",
     ],
     fileUrl: "/certificates/oreilly-learning-sql.pdf",
-    badgeImage: "/images/certificates/oreilly-learning-sql.png",
+    badgeImage: "/images/certificates/oreilly-learning-sql.webp",
   },
   {
     id: "oreilly-prompt-engineering",
@@ -163,7 +163,7 @@ export const certificates: readonly CertificateItem[] = [
       "Strong static typing discipline and interface-driven design alongside university OOP coursework.",
     ],
     fileUrl: "/certificates/oreilly-java-from-scratch.pdf",
-    badgeImage: "/images/certificates/oreilly-java.jpg",
+    badgeImage: "/images/certificates/oreilly-java.webp",
   },
   {
     id: "oreilly-python-15-projects",
@@ -177,7 +177,7 @@ export const certificates: readonly CertificateItem[] = [
       "Turning small scripts into structured, testable modules.",
     ],
     fileUrl: "/certificates/oreilly-python-a-to-z-15-projects.pdf",
-    badgeImage: "/images/certificates/oreilly-python-a-to-z.png",
+    badgeImage: "/images/certificates/oreilly-python-a-to-z.webp",
   },
   {
     id: "oreilly-python-oop",
@@ -191,7 +191,7 @@ export const certificates: readonly CertificateItem[] = [
       "Avoiding inheritance traps in favor of clean composition across Python web services.",
     ],
     fileUrl: "/certificates/oreilly-python-oop-a-to-z.pdf",
-    badgeImage: "/images/certificates/oreilly-python-oop.png",
+    badgeImage: "/images/certificates/oreilly-python-oop.webp",
   },
   {
     id: "oreilly-how-llms-work",
@@ -203,7 +203,7 @@ export const certificates: readonly CertificateItem[] = [
     learned: [
       "Knowing when classical ML or deterministic rules outperform heavy LLM calls.",
     ],
-    badgeImage: "/images/certificates/oreilly-how-llms-work.png",
+    badgeImage: "/images/certificates/oreilly-how-llms-work.webp",
   },
   {
     id: "gebeya-track",
