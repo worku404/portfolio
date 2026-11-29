@@ -13,7 +13,7 @@ export const profile = {
     "Backend-focused full-stack engineer studying Software Engineering at AASTU (3.96 GPA), building production systems with Python, Django, FastAPI, Docker, and AI agents.",
   location: "Addis Ababa, Ethiopia",
   hometown: "Debre Birhan, Ethiopia",
-  email: "accworku@gmail.com",
+  email: "worku0963@gmail.com",
   phone: "+251 963 333 751",
   phoneHref: "tel:+251963333751",
   avatar: "/images/avatar/worku.webp",
@@ -61,8 +61,8 @@ export const profile = {
     },
     {
       label: "Email",
-      href: "mailto:accworku@gmail.com",
-      detail: "accworku@gmail.com",
+      href: "mailto:worku0963@gmail.com",
+      detail: "worku0963@gmail.com",
       external: true,
     },
     {
