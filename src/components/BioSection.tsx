@@ -9,6 +9,7 @@ interface GalleryItem {
   readonly src: string;
   readonly alt: string;
   readonly caption: string;
+  readonly objectPosition?: string;
 }
 
 function BioPair({ items }: { readonly items: readonly [GalleryItem, GalleryItem] }) {
@@ -23,6 +24,11 @@ function BioPair({ items }: { readonly items: readonly [GalleryItem, GalleryItem
               fill
               sizes="(max-width: 640px) 100vw, 270px"
               className="object-cover"
+              style={
+                item.objectPosition
+                  ? { objectPosition: item.objectPosition }
+                  : undefined
+              }
             />
           </div>
           <figcaption className="bio-gallery-caption">{item.caption}</figcaption>
@@ -133,6 +139,7 @@ export function BioSection() {
                   src: "/images/bio/childhood-10yo.webp",
                   alt: "Worku Wondoson at age 10 in Debre Birhan",
                   caption: "At ten years old in Debre Birhan.",
+                  objectPosition: "50% 25%",
                 },
                 {
                   src: "/images/placeholders/early-tinkering.svg",
