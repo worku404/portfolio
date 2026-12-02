@@ -331,8 +331,8 @@ export function BioSection() {
                 StudyVerse
               </Link>
               ,{" "}
-              <Link href="/projects/48-laws-reader" className="content-link">
-                48ቱ የሥልጣን ሕጎች
+              <Link href="/projects/nbab" className="content-link">
+                Reading Platform (ንባብ)
               </Link>
               ,{" "}
               <Link href="/projects/my-shop" className="content-link">

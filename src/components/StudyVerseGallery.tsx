@@ -30,12 +30,20 @@ function FeatureBlock({
 }) {
   const { width: dw, height: dh } = getImageDimensions(feature.darkSrc);
   const isReversed = index % 2 === 1;
+  const isPortraitPrimary = dw < dh;
 
   const hasMobile =
     feature.mobileSrc !== undefined && feature.mobileLightSrc !== undefined;
   const { width: mw, height: mh } = hasMobile
     ? getImageDimensions(feature.mobileSrc!)
     : { width: 0, height: 0 };
+
+  const primarySizes = isPortraitPrimary
+    ? "(max-width: 759px) 240px, 280px"
+    : "(max-width: 759px) calc(100vw - 2.5rem), (max-width: 1148px) 68vw, 780px";
+  const secondarySizes = isPortraitPrimary
+    ? "(max-width: 759px) 200px, 260px"
+    : "(max-width: 759px) 105px, 155px";
 
   return (
     <div
@@ -48,9 +56,13 @@ function FeatureBlock({
       </div>
 
       {/* Images side */}
-      <div className="sv-feature-visuals">
-        {/* Desktop screenshot — theme pair */}
-        <figure className="sv-desktop-frame">
+      <div
+        className={`sv-feature-visuals${isPortraitPrimary ? " sv-feature-visuals--portrait" : ""}`}
+      >
+        {/* Primary screenshot — theme pair */}
+        <figure
+          className={`sv-desktop-frame${isPortraitPrimary ? " sv-desktop-frame--portrait" : ""}`}
+        >
           <div className="sv-img-wrap">
             {/* dark variant */}
             <Image
@@ -58,7 +70,7 @@ function FeatureBlock({
               alt={feature.alt}
               width={dw}
               height={dh}
-              sizes="(max-width: 759px) calc(100vw - 2.5rem), (max-width: 1148px) 68vw, 780px"
+              sizes={primarySizes}
               className="sv-img sv-img--dark"
             />
             {/* light variant */}
@@ -67,22 +79,24 @@ function FeatureBlock({
               alt={feature.alt}
               width={dw}
               height={dh}
-              sizes="(max-width: 759px) calc(100vw - 2.5rem), (max-width: 1148px) 68vw, 780px"
+              sizes={primarySizes}
               className="sv-img sv-img--light"
             />
           </div>
         </figure>
 
-        {/* Mobile screenshot pair (optional) */}
+        {/* Secondary / mobile screenshot pair (optional) */}
         {hasMobile && (
-          <figure className="sv-mobile-frame">
+          <figure
+            className={`sv-mobile-frame${isPortraitPrimary ? " sv-mobile-frame--paired" : ""}`}
+          >
             <div className="sv-img-wrap sv-img-wrap--mobile">
               <Image
                 src={feature.mobileSrc!}
                 alt={feature.mobileAlt ?? `${feature.alt} — mobile`}
                 width={mw}
                 height={mh}
-                sizes="(max-width: 759px) 105px, 155px"
+                sizes={secondarySizes}
                 className="sv-img sv-img--dark"
               />
               <Image
@@ -90,7 +104,7 @@ function FeatureBlock({
                 alt={feature.mobileAlt ?? `${feature.alt} — mobile`}
                 width={mw}
                 height={mh}
-                sizes="(max-width: 759px) 105px, 155px"
+                sizes={secondarySizes}
                 className="sv-img sv-img--light"
               />
             </div>

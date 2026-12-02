@@ -281,15 +281,15 @@ export const projects: readonly ProjectItem[] = [
     ],
   },
   {
-    slug: "48-laws-reader",
-    title: "48ቱ የሥልጣን ሕጎች (Amharic Editorial Reader)",
-    subtitle: "Bilingual Editorial Reader with Pre-Generated Audio Narration",
+    slug: "nbab",
+    title: "Reading Platform (ንባብ)",
+    subtitle: "Mobile-First Bilingual (Amharic / English) Reading Platform",
     date: "November 2026",
     role: "Sole Creator & Engineer",
     featured: true,
     summary:
-      "An editorial reading platform presenting The 48 Laws of Power in Amharic with Ethiopic typography, warm-parchment/charcoal reading modes, PostgreSQL/Neon authenticated per-user likes and reading progress, and pre-generated Amharic and English TTS audio narration with zero runtime generation latency.",
-    liveUrl: "https://the-48-law-of-power.vercel.app/?law=1",
+      "A mobile-first bilingual (Amharic / English) reading platform built with Flask and Neon PostgreSQL. Hosts multiple curated books with Markdown rendering, 200 WPM reading-time estimation, chapter progress tracking, book and chapter likes, and pre-generated audio narration.",
+    liveUrl: "https://nbab.vercel.app/",
     repoUrl: "https://github.com/worku404/The-48-law-of-power",
     repoVisibility: "public",
     stack: [
@@ -297,22 +297,86 @@ export const projects: readonly ProjectItem[] = [
       "Python",
       "PostgreSQL (Neon)",
       "SQLite",
-      "Pre-generated TTS Audio",
-      "AJAX SPA Navigation",
-      "Azure App Service",
+      "Markdown + Bleach",
+      "Pre-generated MP3 Audio",
+      "GitHub Actions",
       "Vercel",
       "pytest",
     ],
     highlights: [
-      "Engineered smooth single-page AJAX chapter transitions while preserving deep-link browser history (`?law=1`).",
-      "Built thread-safe user-authenticated likes and reading progress backed by Neon PostgreSQL (`users`, `user_progress`, `section_likes`, `user_likes`).",
-      "Pre-generated content-hashed Amharic and English audio tracks cached locally for instant playback without runtime API bottlenecks, backed by automated `pytest` suites.",
+      "Built a home dashboard surfacing up to 4 recently read books with chapter progress and up to 6 recommended books ranked by likes, enrollments, and reading time, alongside a 12-per-page paginated library (`/books`) with 200 WPM reading-time estimates.",
+      "Engineered the distraction-free Lapis Court reader (`/books/<slug>/read`) with light/dark themes, bilingual `አማ / EN` switching, collapsible chapter sidebar, Markdown + `bleach` sanitization, GitHub-style callouts, and 30-day persistent sessions.",
+      "Streamed pre-generated Amharic and English MP3 narration via HTTP Range requests with immutable 1-year `Cache-Control` headers, generated offline by a scheduled GitHub Actions Gemini audio workflow (`generate_audio_gemini.py`).",
     ],
     architectureNotes: [
-      "Dual-runtime deployment readiness supporting Vercel serverless entrypoints and Gunicorn on Azure App Service.",
-      "Designed for expansion into a broader multi-book Amharic reading platform.",
+      "Auto-discovers file-based Markdown books via `BookService` (`books/<Book Name>/am/` & `en/`) with word-count/WPM calculation and optional 420px WebP static covers, backed by Neon PostgreSQL (`users`, `book_enrollments`, `book_likes`, `chapter_progress`, `chapter_likes`) with automated schema migrations.",
+      "Deployed on Vercel serverless (`api/index.py` + `vercel.json`) with local SQLite fallback for development and isolated `pytest` unit/integration suites.",
     ],
     screenshots: [],
+    studyverseFeatures: [
+      {
+        darkSrc: "/images/projects/nbab/mobile-home.webp",
+        lightSrc: "/images/projects/nbab/mobile-home-light.webp",
+        alt: "Nebab home dashboard showing recently read and recommended books",
+        label: "Home Dashboard",
+        description:
+          "Surfaces up to 4 recently read books with live chapter progress alongside up to 6 recommended titles ranked by likes, enrollments, and reading time. Guests can read every book without signing in.",
+      },
+      {
+        darkSrc: "/images/projects/nbab/mobile-books.webp",
+        lightSrc: "/images/projects/nbab/mobile-books-light.webp",
+        alt: "Nebab paginated book library",
+        label: "Paginated Library",
+        description:
+          "Browse the full catalog at 12 books per page with cover thumbnails, 200 words-per-minute reading-time estimates, total enrolled readers, and book-level like counts.",
+      },
+      {
+        darkSrc: "/images/projects/nbab/mobile-book.webp",
+        lightSrc: "/images/projects/nbab/mobile-book-light.webp",
+        alt: "Nebab book overview page with table of contents and enrollment action",
+        label: "Book Overview & Enrollment",
+        description:
+          "Displays full book metadata, available languages, a structured table of contents, a book-level like toggle, and a single contextual action—Continue, Start Reading, or guest reading.",
+      },
+      {
+        darkSrc: "/images/projects/nbab/mobile-reading.webp",
+        lightSrc: "/images/projects/nbab/mobile-reading-light.webp",
+        alt: "Nebab distraction-free Amharic editorial reader",
+        label: "Editorial Reader",
+        description:
+          "The Lapis Court reading view pairs Ethiopic typography with light and dark themes, sanitized Markdown rendering, GitHub-style callout blocks, and interactive concept-check disclosures.",
+      },
+      {
+        darkSrc: "/images/projects/nbab/mobile-reading-sidebar.webp",
+        lightSrc: "/images/projects/nbab/mobile-reading-sidebar-light.webp",
+        alt: "Nebab collapsible chapter navigation sidebar",
+        label: "Chapter Navigation & Progress",
+        description:
+          "A collapsible chapter sidebar lets readers jump across sections, while bottom-of-chapter controls record completion via scroll and reading-timer tracking and offer native Web Share or clipboard sharing.",
+        mobileSrc: "/images/projects/nbab/mobile-reading-bottom.webp",
+        mobileLightSrc: "/images/projects/nbab/mobile-reading-bottom-light.webp",
+        mobileAlt: "Nebab chapter completion and sharing controls",
+      },
+      {
+        darkSrc: "/images/projects/nbab/mobile-english.webp",
+        lightSrc: "/images/projects/nbab/mobile-english-light.webp",
+        alt: "Nebab reader switched to English edition",
+        label: "Bilingual Switching",
+        description:
+          "An instant አማ / EN toggle switches between Amharic and English editions directly inside the reader without losing your place.",
+      },
+      {
+        darkSrc: "/images/projects/nbab/reading-voice.webp",
+        lightSrc: "/images/projects/nbab/reading-voice-light.webp",
+        alt: "Nebab reader with pre-generated audio narration player on desktop",
+        label: "Pre-Generated Audio Narration",
+        description:
+          "Streams static Amharic and English MP3 narration via HTTP Range requests with immutable 1-year Cache-Control headers—eliminating runtime TTS latency across both desktop and mobile.",
+        mobileSrc: "/images/projects/nbab/mobile-voice.webp",
+        mobileLightSrc: "/images/projects/nbab/mobile-voice-light.webp",
+        mobileAlt: "Nebab audio narration player on mobile",
+      },
+    ],
   },
   {
     slug: "my-shop",

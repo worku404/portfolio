@@ -699,6 +699,12 @@ html:not(.dark) .home-painting .home-painting-dark {
   gap: 0.75rem;
 }
 
+.sv-feature-visuals--portrait {
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+}
+
 /* Desktop screenshot frame */
 .sv-desktop-frame {
   flex: 1;
@@ -710,6 +716,17 @@ html:not(.dark) .home-painting .home-painting-dark {
   /* subtle tilt — alternating per block */
   transform: rotate(-0.6deg);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sv-desktop-frame--portrait {
+  flex: 0 1 260px;
+  border-radius: 12px;
+}
+
+@media (min-width: 760px) {
+  .sv-desktop-frame--portrait {
+    flex: 0 1 280px;
+  }
 }
 
 .sv-feature-block--reversed .sv-desktop-frame {
@@ -735,9 +752,20 @@ html:not(.dark) .home-painting .home-painting-dark {
   transition: transform 0.25s ease;
 }
 
+.sv-mobile-frame--paired {
+  flex: 0 1 220px;
+  width: auto;
+  border-radius: 12px;
+}
+
 @media (min-width: 760px) {
   .sv-mobile-frame {
     width: 155px;
+  }
+
+  .sv-mobile-frame--paired {
+    flex: 0 1 260px;
+    width: auto;
   }
 }
 

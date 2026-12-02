@@ -15,7 +15,7 @@ const ENTITY_LINKS: readonly EntityMapping[] = [
   { label: "My Shop", href: "/projects/my-shop" },
   { label: "Gold Blog", href: "/projects/gold-blog" },
   { label: "W-Mark", href: "/projects/w-mark" },
-  { label: "48ቱ የሥልጣን ሕጎች", href: "/projects/48-laws-reader" },
+  { label: "Reading Platform (ንባብ)", href: "/projects/nbab" },
   { label: "INSA Summer Camp", href: "/notes/insa-summer-camp" },
 ];
 
