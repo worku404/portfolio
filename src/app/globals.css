@@ -520,6 +520,11 @@ html:not(.dark) .home-painting .home-painting-dark {
   border-radius: 0;
 }
 
+html.dark .article-theme-image--light,
+html:not(.dark) .article-theme-image--dark {
+  display: none;
+}
+
 .article-showcase-caption {
   margin-top: 0.5rem;
   font-family: var(--font-sans), system-ui, sans-serif;

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120" role="img" aria-labelledby="title desc">
+  <title id="title">Nebab chapter structuring and retry flow</title>
+  <desc id="desc">The pipeline detects a table of contents from the first ten pages, extracts the full document, stores durable artifacts, and sends sequential 9,000-character chunks to Gemini with chapter context. Validated segments are persisted and checkpointed. A later failure can retry once and resume from the last accepted chunk; successful completion removes temporary job artifacts.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11" fill="none" stroke="#526377" stroke-width="1.8"/></marker>
+    <marker id="arrow-blue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11" fill="none" stroke="#2b3f94" stroke-width="1.8"/></marker>
+    <marker id="arrow-red" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11" fill="none" stroke="#a9473f" stroke-width="1.8"/></marker>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#1e2a3a}.eyebrow{font-size:16px;font-weight:700;letter-spacing:2px;fill:#8f6725}.title{font-size:40px;font-weight:720}.sub{font-size:18px;fill:#526377}.box{fill:#fff;stroke:#cbd4df;stroke-width:2}.bluebox{fill:#eef1fb;stroke:#aeb9e0;stroke-width:2}.greenbox{fill:#edf5ef;stroke:#a9c4ae;stroke-width:2}.redbox{fill:#fbefee;stroke:#d7a5a0;stroke-width:2}.label{font-size:21px;font-weight:700}.body{font-size:16px;fill:#526377}.small{font-size:14px;fill:#526377}.line{fill:none;stroke:#526377;stroke-width:2;marker-end:url(#arrow)}.blue{fill:none;stroke:#2b3f94;stroke-width:2.5;marker-end:url(#arrow-blue)}.red{fill:none;stroke:#a9473f;stroke-width:2.2;marker-end:url(#arrow-red)}.tag{font-size:14px;font-weight:700;fill:#76541d}
+    </style>
+  </defs>
+  <rect width="1800" height="1120" rx="28" fill="#f4f6f4"/>
+  <text x="72" y="70" class="eyebrow">NEBAB · RESUMABLE CHAPTER BUILDING</text>
+  <text x="72" y="126" class="title">Validate first. Save accepted work. Resume from its checkpoint.</text>
+  <text x="72" y="164" class="sub">Gemini proposes chapter segments; the application checks them against the source and owns continuation state.</text>
+
+  <rect x="70" y="250" width="280" height="180" rx="18" class="box"/>
+  <text x="96" y="292" class="eyebrow">PREFLIGHT</text>
+  <text x="96" y="334" class="label">Find table of contents</text>
+  <text x="96" y="370" class="body">First 10 pages</text>
+  <text x="96" y="397" class="body">PDF outline · text patterns · Gemini</text>
+
+  <rect x="410" y="250" width="300" height="180" rx="18" class="box"/>
+  <text x="438" y="292" class="eyebrow">EXTRACTION</text>
+  <text x="438" y="334" class="label">Build source text</text>
+  <text x="438" y="370" class="body">PDF text + OCR if scanned</text>
+  <text x="438" y="397" class="body">Clean recurring page margins</text>
+
+  <rect x="770" y="250" width="300" height="180" rx="18" class="bluebox"/>
+  <text x="798" y="292" class="eyebrow">SAVED JOB DATA</text>
+  <text x="798" y="334" class="label">Save extraction once</text>
+  <text x="798" y="370" class="body">Markdown · contents · chunks · assets</text>
+  <text x="798" y="397" class="body">Metadata · source identity</text>
+
+  <rect x="1130" y="250" width="300" height="180" rx="18" class="box"/>
+  <text x="1158" y="292" class="eyebrow">SEQUENTIAL INPUT</text>
+  <text x="1158" y="334" class="label">Text chunks</text>
+  <text x="1158" y="370" class="body">Up to 9,000 characters</text>
+  <text x="1158" y="397" class="body">Page and paragraph boundaries</text>
+
+  <rect x="1490" y="250" width="240" height="180" rx="18" class="bluebox"/>
+  <text x="1518" y="292" class="eyebrow">MODEL</text>
+  <text x="1518" y="334" class="label">Gemini</text>
+  <text x="1518" y="370" class="body">Chunk + chapter list</text>
+  <text x="1518" y="397" class="body">Current chapter context</text>
+  <path d="M350 340H398" class="line"/>
+  <path d="M710 340H758" class="line"/>
+  <path d="M1070 340H1118" class="line"/>
+  <path d="M1430 340H1478" class="blue"/>
+
+  <rect x="1270" y="530" width="420" height="180" rx="20" class="bluebox"/>
+  <text x="1302" y="574" class="eyebrow">STRUCTURED RESPONSE</text>
+  <text x="1302" y="616" class="label">Ordered segments</text>
+  <text x="1302" y="652" class="body">Chapter number + text</text>
+  <text x="1302" y="680" class="body">New boundary includes source text</text>
+
+  <rect x="770" y="530" width="420" height="180" rx="20" class="box"/>
+  <text x="802" y="574" class="eyebrow">APPLICATION VALIDATION</text>
+  <text x="802" y="616" class="label">Check against raw chunk</text>
+  <text x="802" y="652" class="body">Source coverage and segment order</text>
+  <text x="802" y="680" class="body">Chapter title present in source</text>
+  <path d="M1610 430V498H1480V520" class="blue"/>
+  <path d="M1270 620H1200" class="blue"/>
+
+  <rect x="770" y="790" width="420" height="190" rx="20" class="greenbox"/>
+  <text x="802" y="834" class="eyebrow">ACCEPTED CHUNK</text>
+  <text x="802" y="876" class="label">Persist closed chapters</text>
+  <text x="802" y="912" class="body">Update open chapter accumulator</text>
+  <text x="802" y="940" class="body">Save next-chunk checkpoint</text>
+
+  <rect x="1270" y="790" width="420" height="190" rx="20" class="redbox"/>
+  <text x="1302" y="834" class="eyebrow">VALIDATION FAILURE</text>
+  <text x="1302" y="876" class="label">Bounded recovery</text>
+  <text x="1302" y="912" class="body">Retry once at lower temperature</text>
+  <text x="1302" y="940" class="body">Title missing: one targeted retry</text>
+  <path d="M980 710V780" class="blue"/>
+  <text x="992" y="758" class="tag">valid</text>
+  <path d="M1080 710V750H1480V780" class="red"/>
+  <text x="1250" y="740" class="tag">invalid</text>
+
+  <rect x="90" y="790" width="540" height="190" rx="20" class="box"/>
+  <text x="124" y="834" class="eyebrow">RETRY AFTER A JOB FAILURE</text>
+  <text x="124" y="876" class="label">Reuse draft + accepted checkpoint</text>
+  <text x="124" y="912" class="body">Load extraction artifacts; skip repeat OCR</text>
+  <text x="124" y="940" class="body">Continue at the next unaccepted chunk</text>
+  <path d="M770 900H642" class="line"/>
+  <text x="642" y="884" class="small">Checkpoint saved</text>
+  <path d="M360 780V470H1280V440" class="line"/>
+  <text x="424" y="458" class="small">Retry resumes here with saved chapter context</text>
+
+  <rect x="90" y="1010" width="1600" height="64" rx="14" fill="#edf3f4" stroke="#9cb0b3" stroke-width="1.5"/>
+  <text x="122" y="1050" class="body">If validation still fails, stop and preserve the last accepted checkpoint. After successful completion, remove temporary job artifacts.</text>
+</svg>

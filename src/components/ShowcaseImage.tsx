@@ -5,6 +5,7 @@ interface ShowcaseImageProps {
   readonly src: string;
   readonly alt: string;
   readonly caption?: string;
+  readonly darkSrc?: string;
 }
 
 const WIDE_THRESHOLD_PX = 900;
@@ -12,18 +13,35 @@ const DESKTOP_SHOWCASE_MAX_PX = 900;
 const PORTRAIT_MAX_PX = 420;
 
 /**
- * Renders UI and article screenshots using exact manifest dimensions.
- * Wide landscape demos expand beyond the 660px reading column on desktop
- * and stay 100% edge-to-edge on mobile, avoiding stretched portrait shots.
+ * Renders article images with exact manifest dimensions.
+ * Paired theme images share one frame; CSS chooses the variant using html.dark.
  */
-export function ShowcaseImage({ src, alt, caption }: ShowcaseImageProps) {
+export function ShowcaseImage({
+  src,
+  alt,
+  caption,
+  darkSrc,
+}: ShowcaseImageProps) {
   const { width, height } = getImageDimensions(src);
+  const darkDimensions = darkSrc ? getImageDimensions(darkSrc) : null;
+  if (
+    darkDimensions &&
+    (darkDimensions.width !== width || darkDimensions.height !== height)
+  ) {
+    throw new Error(
+      `Theme image dimensions differ for "${src}" and "${darkSrc}".`,
+    );
+  }
+
   const isWideLandscape = width >= WIDE_THRESHOLD_PX && width > height;
   const cappedMaxWidth = isWideLandscape
     ? DESKTOP_SHOWCASE_MAX_PX
     : width < height
       ? Math.min(width, PORTRAIT_MAX_PX)
       : width;
+  const sizes = isWideLandscape
+    ? "(max-width: 899px) calc(100vw - 2.5rem), 900px"
+    : `(max-width: 640px) calc(100vw - 2.5rem), ${cappedMaxWidth}px`;
 
   return (
     <figure
@@ -39,18 +57,35 @@ export function ShowcaseImage({ src, alt, caption }: ShowcaseImageProps) {
       }
     >
       <div className="article-showcase-frame">
-        <Image
-          src={src}
-          alt={alt}
-          width={width}
-          height={height}
-          sizes={
-            isWideLandscape
-              ? "(max-width: 899px) calc(100vw - 2.5rem), 900px"
-              : `(max-width: 640px) calc(100vw - 2.5rem), ${cappedMaxWidth}px`
-          }
-          className="article-showcase-img"
-        />
+        {darkSrc ? (
+          <>
+            <Image
+              src={darkSrc}
+              alt={alt}
+              width={width}
+              height={height}
+              sizes={sizes}
+              className="article-showcase-img article-theme-image article-theme-image--dark"
+            />
+            <Image
+              src={src}
+              alt={alt}
+              width={width}
+              height={height}
+              sizes={sizes}
+              className="article-showcase-img article-theme-image article-theme-image--light"
+            />
+          </>
+        ) : (
+          <Image
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            sizes={sizes}
+            className="article-showcase-img"
+          />
+        )}
       </div>
       {caption && (
         <figcaption className="article-showcase-caption">{caption}</figcaption>

@@ -1,0 +1,70 @@
+---
+title: "From a Scanned PDF to a Book I Can Read on My Phone"
+date: "December 2026"
+isoDate: "2026-12-04"
+summary: "Why I built Nebab, and how OCR, chapter validation, and resumable processing turn long PDFs into reviewable digital reading drafts."
+---
+
+A scanned book on a phone can be a sequence of small page images. I would zoom in to read a paragraph, drag the page to find the next line, then repeat on the next page. After taking a break, I had to search for the spot where I stopped.
+
+I wanted to read the text in a layout that fits the screen, move between chapters, and return to the same place later. That goal led me to build **Nebab**, a bilingual Amharic and English reading platform that turns uploaded PDFs into structured drafts.
+
+## Why I started with the reading experience
+
+A scanned PDF preserves the original page as an image. That can be useful when the page design carries meaning, but on a phone the page stays fixed while the screen is small. A text-based reading view can reflow the words to the available width and provide chapter navigation and saved progress.
+
+Research comparing print and digital reading finds small average differences, not one rule for every reader or text. A 2018 meta-analysis found an average comprehension advantage for print, especially for informational material and time-limited reading. In its narrative-only comparisons, it found no significant medium effect. A later meta-analysis focused on narrative texts also found no significant general effect of reading medium. These studies compare formats; they did not evaluate Nebab or test whether reflowing a scanned PDF improves comprehension. ([Delgado et al., 2018](https://doi.org/10.1016/j.edurev.2018.09.003); [Clinton-Lisell, 2022](https://doi.org/10.1080/15213269.2022.2070216))
+
+Layout still deserves care. In one experiment on reading from screens, a medium line length of about 55 characters supported effective reading under the study’s conditions. That result is a useful design reference, not a universal setting for every screen, language, or font. ([Dyson & Haselgrove, 2001](https://doi.org/10.1006/ijhc.2001.0458))
+
+Nebab’s goal is practical: reduce the work of handling fixed pages and make it easier to resume reading. I have not measured its effect on comprehension or reading speed.
+
+## How Nebab processes a PDF
+
+Nebab accepts PDFs up to 25 MB and 250 pages. Searchable PDFs already contain text; scanned PDFs need optical character recognition (OCR) to turn page images into text. Both paths feed a document-processing pipeline that creates an editable draft.
+
+In production, the browser uploads the PDF directly to private Backblaze B2 storage. The Flask web app on Vercel records the job in Neon PostgreSQL and dispatches a GitHub Actions worker. The worker scans up to the first 10 pages for a table of contents (TOC), extracts the document text, and runs Tesseract OCR on scanned pages. It then sends extracted text—not the PDF page images—to Gemini for cleanup and chapter structuring. Draft chapters and assets are saved for review.
+
+<ThemeShowcaseImage
+  lightSrc="/images/projects/nbab/nebab-processing-architecture.svg"
+  darkSrc="/images/projects/nbab/nebab-processing-architecture-dark.svg"
+  alt="Architecture diagram tracing a PDF from browser upload through the web app, background worker, OCR, Gemini, and saved draft."
+  caption="Production processing path. The browser uploads the PDF directly to storage; the worker handles the longer extraction and structuring steps."
+/>
+
+The worker processes OCR pages in bounded parallel batches, using at most three worker processes, then restores page order. This helps use available CPU without launching an unbounded number of OCR tasks. It does not remove the effects of scan quality, language recognition, or complex page layouts on processing time and text accuracy.
+
+## How chapter structure survives chunk boundaries
+
+A model request is not a chapter. Nebab divides extracted Markdown into chunks of at most 9,000 characters, usually at page or paragraph boundaries. A chunk can contain part of one chapter, a complete chapter, or the end of one chapter followed by the start of another.
+
+The worker supplies Gemini with the current chunk and a window of chapter titles from the detected table of contents. When a chapter is already open, its index is included so text at the beginning of the next chunk can continue that chapter. Gemini returns ordered text segments associated with chapter indices. The application checks the response against the source chunk and verifies that a new chapter boundary is supported by the extracted text before accepting it.
+
+An accumulator keeps any chapter that continues into the next chunk open. Only chapters that are complete are saved for review; the unfinished chapter text stays in the processing state until its ending is found. This lets the model work within request-size limits without treating each request as a book chapter.
+
+Model cleanup can correct OCR artifacts and improve paragraph breaks, but it can also change or omit words. Nebab therefore creates a reviewable draft, not a guaranteed exact transcription. The book owner can correct the generated text before submitting it for public review.
+
+## Why a retry can continue instead of starting over
+
+OCR is expensive to repeat, and a later chunk can fail after earlier chapters have already passed validation. To preserve that work, the worker saves the extracted Markdown, table of contents, chunk boundaries, metadata, and assets as a durable job artifact. After each accepted chunk, it saves a checkpoint with the next chunk number and the open chapter state.
+
+If a later chunk fails, retry reuses the existing draft and continues from the last accepted checkpoint. It can load the stored extraction instead of downloading and processing the source PDF again. A validation failure gets one retry with a lower model temperature. If the chapter title cannot be grounded in the source, the worker makes one targeted recovery attempt. If validation still fails, the job stops and keeps its accepted checkpoint for another retry.
+
+<ThemeShowcaseImage
+  lightSrc="/images/projects/nbab/nebab-chunk-recovery.svg"
+  darkSrc="/images/projects/nbab/nebab-chunk-recovery-dark.svg"
+  alt="Flow diagram showing table-of-contents detection, PDF extraction, sequential text chunks, Gemini segment validation, chapter persistence, checkpoints, and retry from the last accepted chunk."
+  caption="A checkpoint advances only after the response is validated and completed chapters are saved."
+/>
+
+After successful processing, the temporary extraction artifact and checkpoint are removed. If a job fails first, they remain available so retry can continue from saved state.
+
+## What the reader gets
+
+The generated draft has chapter navigation, saved reading progress, and an estimated reading time. The estimate uses approximate word and character rates, so it is a guide rather than a promise about how long a particular person will take. Readers can switch between Amharic and English interface labels and themes; the book’s available text depends on what was present in the uploaded PDF.
+
+The trade-off is that reflow changes the page geometry. That works well for many prose books, but a diagram, table, poem, or mathematical layout may lose relationships that were clear on the original page. OCR and model cleanup also require review, especially for scans with weak contrast or unusual fonts. For those pages, the source PDF remains the reference.
+
+I built Nebab to make long books easier for me to read on a phone and easier to pick up again later. It is an ongoing project, and feedback from people reading different kinds of books will help me decide what to improve next.
+
+[Try Nebab](https://nbab.vercel.app/) and share what helps you stay with a long book on screen.

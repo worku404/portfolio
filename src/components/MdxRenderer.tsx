@@ -149,6 +149,29 @@ async function PreBlock({ children }: { readonly children?: ReactNode }) {
   return <pre>{children}</pre>;
 }
 
+interface ThemeShowcaseImageProps {
+  readonly lightSrc: string;
+  readonly darkSrc: string;
+  readonly alt: string;
+  readonly caption?: string;
+}
+
+function ThemeShowcaseImage({
+  lightSrc,
+  darkSrc,
+  alt,
+  caption,
+}: ThemeShowcaseImageProps) {
+  return (
+    <ShowcaseImage
+      src={lightSrc}
+      darkSrc={darkSrc}
+      alt={alt}
+      caption={caption}
+    />
+  );
+}
+
 interface MdxImageProps {
   readonly src?: string;
   readonly alt?: string;
@@ -230,6 +253,7 @@ export async function MdxRenderer({ source }: MdxRendererProps) {
           p: MdxParagraph,
           pre: PreBlock,
           ImagePair,
+          ThemeShowcaseImage,
           PolaroidGallery,
           YouTubeEmbed,
           MarginNote,

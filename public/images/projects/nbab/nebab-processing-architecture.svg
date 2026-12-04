@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1060" viewBox="0 0 1800 1060" role="img" aria-labelledby="title desc">
+  <title id="title">Nebab PDF processing architecture</title>
+  <desc id="desc">A browser uploads a PDF directly to private object storage. The Flask application records the job in PostgreSQL and dispatches a GitHub Actions worker. The worker checks the table of contents, extracts text and runs Tesseract OCR when needed, sends extracted text to Gemini, then stores draft chapters and assets.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11" fill="none" stroke="#526377" stroke-width="1.8"/></marker>
+    <marker id="arrow-blue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1L11 6L1 11" fill="none" stroke="#2b3f94" stroke-width="1.8"/></marker>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#1e2a3a}.eyebrow{font-size:17px;font-weight:700;letter-spacing:2.2px;fill:#8f6725}.title{font-size:42px;font-weight:720}.sub{font-size:19px;fill:#526377}.box{fill:#fff;stroke:#cbd4df;stroke-width:2}.boxblue{fill:#eef1fb;stroke:#aeb9e0;stroke-width:2}.boxdark{fill:#edf3f4;stroke:#9cb0b3;stroke-width:2}.label{font-size:23px;font-weight:700}.small{font-size:17px;fill:#526377}.tiny{font-size:15px;fill:#526377}.line{fill:none;stroke:#526377;stroke-width:2;marker-end:url(#arrow)}.blue{fill:none;stroke:#2b3f94;stroke-width:2.5;marker-end:url(#arrow-blue)}.tag{fill:#f5f0e6;stroke:#e0d2b3}.tagtext{font-size:15px;font-weight:700;fill:#76541d}
+    </style>
+  </defs>
+  <rect width="1800" height="1060" rx="28" fill="#f4f6f4"/>
+  <text x="76" y="74" class="eyebrow">NEBAB · SYSTEM ARCHITECTURE</text>
+  <text x="76" y="132" class="title">From uploaded PDF to reviewable reading draft</text>
+  <text x="76" y="170" class="sub">The browser handles upload; a background worker handles the longer document pipeline.</text>
+
+  <rect x="70" y="220" width="340" height="230" rx="20" class="box"/>
+  <text x="100" y="266" class="eyebrow">READER</text>
+  <text x="100" y="310" class="label">Browser</text>
+  <text x="100" y="346" class="small">Request upload authorization</text>
+  <text x="100" y="376" class="small">Upload PDF directly to B2</text>
+  <text x="100" y="406" class="small">Read and review draft</text>
+  <rect x="72" y="470" width="336" height="44" rx="12" class="tag"/>
+  <text x="94" y="499" class="tagtext">PDF limit · 25 MB / 250 pages</text>
+
+  <rect x="500" y="220" width="365" height="230" rx="20" class="boxblue"/>
+  <text x="532" y="266" class="eyebrow">WEB APPLICATION · VERCEL</text>
+  <text x="532" y="310" class="label">Flask app</text>
+  <text x="532" y="346" class="small">Authenticates user and records job</text>
+  <text x="532" y="376" class="small">Updates progress and draft metadata</text>
+  <text x="532" y="406" class="small">Serves access-controlled book assets</text>
+
+  <rect x="1000" y="220" width="310" height="230" rx="20" class="box"/>
+  <text x="1032" y="266" class="eyebrow">DATABASE</text>
+  <text x="1032" y="310" class="label">Neon PostgreSQL</text>
+  <text x="1032" y="346" class="small">Accounts and book records</text>
+  <text x="1032" y="376" class="small">Job status and chapter content</text>
+  <text x="1032" y="406" class="small">One reusable draft per job</text>
+
+  <rect x="1400" y="220" width="330" height="230" rx="20" class="boxdark"/>
+  <text x="1432" y="266" class="eyebrow">PRIVATE OBJECT STORAGE</text>
+  <text x="1432" y="310" class="label">Backblaze B2</text>
+  <text x="1432" y="346" class="small">Uploaded source PDF</text>
+  <text x="1432" y="376" class="small">Extracted assets and job artifacts</text>
+  <text x="1432" y="406" class="small">Saved extraction + checkpoint</text>
+
+  <rect x="510" y="630" width="660" height="310" rx="22" class="boxblue"/>
+  <text x="548" y="678" class="eyebrow">ASYNC WORKER · GITHUB ACTIONS</text>
+  <text x="548" y="724" class="label">PDF processing pipeline</text>
+  <text x="548" y="768" class="small">1 · Contents preflight scans the first 10 pages</text>
+  <text x="548" y="800" class="small">2 · Extract text; Tesseract OCR handles scanned pages</text>
+  <text x="548" y="832" class="small">3 · Reorder OCR page batches; at most 3 workers</text>
+  <text x="548" y="864" class="small">4 · Split text into chunks of up to 9,000 characters</text>
+  <text x="548" y="896" class="small">5 · Validate Gemini segments; save chapters + checkpoint</text>
+
+  <rect x="1300" y="650" width="430" height="245" rx="22" class="box"/>
+  <text x="1338" y="698" class="eyebrow">TEXT STRUCTURING</text>
+  <text x="1338" y="744" class="label">Gemini API</text>
+  <text x="1338" y="786" class="small">Receives extracted text, not PDF scans</text>
+  <text x="1338" y="818" class="small">Cleans OCR and maps text to chapter titles</text>
+  <text x="1338" y="850" class="small">Returns ordered chapter segments</text>
+
+  <path d="M410 330H490" class="blue"/>
+  <text x="422" y="311" class="tiny">Authorize</text>
+  <path d="M240 220V198H1565V210" class="line"/>
+  <text x="1390" y="184" class="tiny">Direct PDF upload to B2</text>
+  <path d="M865 286H990" class="line"/>
+  <text x="875" y="267" class="tiny">Job + book data</text>
+  <path d="M865 400H950V550H490V690H500" class="blue"/>
+  <text x="678" y="540" class="tiny">Dispatch background workflow</text>
+  <path d="M1465 450V580H1130V620" class="line"/>
+  <text x="1186" y="570" class="tiny">Download source / save artifacts</text>
+  <path d="M1170 775H1288" class="blue"/>
+  <text x="1178" y="755" class="tiny">Extracted text</text>
+  <path d="M1300 860H1190V910H1178" class="line"/>
+  <text x="1190" y="935" class="tiny">Segments</text>
+  <path d="M1100 630H1360V475H1160V460" class="line"/>
+  <text x="1005" y="510" class="tiny">Save draft chapters + progress</text>
+
+  <text x="76" y="1010" class="tiny">OCR and language-model cleanup can introduce errors; generated chapters remain a draft for human review.</text>
+</svg>
