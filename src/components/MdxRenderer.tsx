@@ -6,6 +6,7 @@ import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
 import { codeToHtml } from "shiki";
 import { ArchitectureExplorer } from "@/components/InteractiveFlow";
+import { MermaidDiagram } from "@/components/MermaidDiagram";
 import { PolaroidGallery } from "@/components/PolaroidGallery";
 import { ShowcaseImage } from "@/components/ShowcaseImage";
 
@@ -124,6 +125,10 @@ async function PreBlock({ children }: { readonly children?: ReactNode }) {
       typeof codeProps.children === "string" ? codeProps.children.trimEnd() : "";
     const langMatch = codeProps.className?.match(/language-([\w-]+)/);
     const lang = langMatch ? langMatch[1] : "text";
+
+    if (lang === "mermaid") {
+      return <MermaidDiagram source={rawCode} />;
+    }
 
     if (rawCode.length > 0 && lang !== "text") {
       try {

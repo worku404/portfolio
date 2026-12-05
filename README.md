@@ -41,6 +41,18 @@ summary: "One-sentence description used for metadata and RSS."
 
 3. Commit and push (`git push`)—Vercel rebuilds and updates `/`, `/blogs/[slug]`, `/notes/[slug]`, `/rss.xml`, and `/sitemap.xml` automatically.
 
+### Mermaid diagrams in blog posts
+
+Use a fenced `mermaid` block in an `.mdx` post. The diagram is rendered in the browser and follows the site's light or dark theme:
+
+```mermaid
+flowchart TD
+  A[Visitor] --> B[Portfolio]
+  B --> C[Blog post]
+```
+
+Mermaid requires Node.js 22.12 or newer.
+
 ## Swappable Placeholder Images
 
 Replace these files directly (keeping the exact filenames) whenever you want to swap in updated images:

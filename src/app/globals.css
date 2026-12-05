@@ -474,6 +474,33 @@ html:not(.dark) .home-painting .home-painting-dark {
   background-color: var(--code-bg) !important;
 }
 
+.article-mermaid {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background-color: var(--bg-elevated);
+  padding: 1rem;
+}
+
+.article-mermaid svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.article-mermaid-status,
+.article-mermaid-error {
+  color: var(--text-muted);
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.875rem;
+}
+
+.article-mermaid-error {
+  white-space: pre-wrap;
+}
+
 .article-prose pre code {
   background: transparent;
   border: 0;
