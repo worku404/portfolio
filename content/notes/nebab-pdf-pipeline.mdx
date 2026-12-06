@@ -1,0 +1,431 @@
+---
+title: "Nebab PDF Pipeline: Engineering Learning Guide"
+date: "December 2026"
+isoDate: "2026-12-05"
+summary: "his guide is a step-by-step explanation of the PDF upload and processing system, the failures we saw while building it, how we investigated them, and what the evidence taught us. It is written for someone learning the system, not just for someone looking for a quick operational checklist."
+order: 1
+---
+
+# Nebab PDF Pipeline: Engineering Learning Guide
+
+This guide is a step-by-step explanation of the PDF upload and processing system, the failures we saw while building it, how we investigated them, and what the evidence taught us. It is written for someone learning the system, not just for someone looking for a quick operational checklist.
+
+The code references and behavior below were checked against the repository at commit `7f748cc` (5 December 2026), including the OCR diagnostics and `OMP_THREAD_LIMIT=1` experiment. When code changes, use the linked source files as the final authority. The older [`PDF_PIPELINE_ARCHITECTURE.md`](PDF_PIPELINE_ARCHITECTURE.md) is a useful overview, but some operational details in it predate the resumable pipeline and the recent OCR diagnostics.
+
+## How to use this guide
+
+Read the sections in order the first time. The pipeline is easier to understand if you follow one upload from the browser through storage, the database, the worker, and back to the editor. The later sections explain what the logs mean and how to debug a failed run.
+
+## 1. The system at a glance
+
+Nebab is not one process doing all work. It is a web application plus a background worker and several external services. Each one owns a different part of the job.
+
+```text
+Browser
+  │ 1. request upload slot / start job / poll status
+  ▼
+Flask web app ───────────────► Neon PostgreSQL
+  │                                  stores users, jobs, books, chapters
+  │ 2. give browser upload URL
+  ▼
+Backblaze B2 ◄────────────── Browser uploads PDF bytes directly
+  │
+  │ 3. web app dispatches job_id
+  ▼
+GitHub Actions worker
+  ├── downloads PDF from B2
+  ├── detects TOC from bookmarks or OCR text from preview pages
+  ├── extracts page text/images and runs Tesseract OCR
+  ├── stores extraction archive + checkpoint in B2
+  ├── sends sequential text chunks to Gemini
+  ├── validates and saves closed chapters to Neon
+  └── marks the job complete and cleans temporary objects
+```
+
+Gemini is an external model API called by the worker. It is not the OCR engine and it does not receive the PDF scans in the current structured-chapter flow. Tesseract extracts OCR text on the worker; Gemini receives text and TOC context to clean and structure it.
+
+| Service | Responsibility | What it does not own |
+|---|---|---|
+| Flask app (`app/`) | Login/session, upload authorization, job rows, progress APIs, reader/editor routes | Long OCR execution |
+| Neon PostgreSQL | Durable application records: jobs, accounts, books, chapters | PDF bytes and extracted image bytes |
+| Backblaze B2 | Uploaded PDFs, covers/images, extraction archive, checkpoint | Book/chapter relationships or user permissions |
+| GitHub Actions | Runs the Python worker asynchronously from a selected Git ref | Persistent user-facing state by itself |
+| Tesseract + PyMuPDF | Page/layout/image processing and OCR | Chapter semantics and reliable TOC interpretation |
+| Gemini | Metadata assistance and OCR-text cleanup / chapter segmentation | Ground truth; its response must be validated |
+
+This separation is a core infrastructure idea: the database stores structured state, object storage stores large binary artifacts, and the job runner supplies CPU for work that should not happen during a web request.
+
+## 2. A single upload, step by step
+
+### Step 1: The browser checks the file and requests an upload slot
+
+The upload page and JavaScript validate the PDF shape and size before uploading. The browser calls the Flask API for permission to upload. The server creates a `pdf_jobs` row and returns a job ID, object key, and an upload URL.
+
+The PDF itself does not pass through the Flask request body. The browser sends it directly to object storage. This avoids holding a large file in a short-lived web request.
+
+Relevant code: [`upload.js`](../app/static/js/upload.js), [`routes.py`](../app/routes.py), [`pdf_jobs.py`](../app/services/pdf_jobs.py), [`storage.py`](../app/services/storage.py).
+
+### Step 2: The browser uploads the bytes to B2
+
+The PDF is placed under a temporary key similar to:
+
+```text
+uploads/<username>/<uuid>.pdf
+```
+
+The database stores the object key and job state; B2 stores the bytes. These are two different things. A database row saying “PDF uploaded” does not itself contain the PDF.
+
+### Step 3: The web app confirms the upload and dispatches work
+
+The `/start` endpoint checks that the object exists in storage, changes the job to `queued`, and asks the dispatcher to start processing. In remote mode, `GitHubActionsDispatcher` calls GitHub’s `workflow_dispatch` API with the job ID. The workflow runs `python -m worker.run_job --job-id ...`.
+
+This dispatch is asynchronous. The HTTP request returns while the GitHub runner is doing the actual work. The web app later reads progress from the database and returns it to the browser.
+
+Relevant code: [`dispatcher.py`](../app/services/dispatcher.py), [workflow](../.github/workflows/process-pdf.yml), [`run_job.py`](../worker/run_job.py).
+
+### Step 4: The worker loads the job and source PDF
+
+The worker creates the configured app services, loads the job row, downloads the PDF from B2, and checks its `%PDF-` header. PyMuPDF opens it and the pipeline enforces the configured maximum page count. The PDF bytes are hashed so stored checkpoints can be tied to the exact uploaded source.
+
+An error such as `NoSuchKey` means the database points to an object key that is absent in B2. It is a storage/source-lifecycle problem, not a Gemini or OCR error. This happened locally after the temporary PDF had been deleted: rerunning the worker could not reconstruct the source from the database row alone.
+
+### Step 5: The worker preflights the table of contents
+
+The current pipeline checks the PDF’s embedded outline/bookmarks first. If that is insufficient, it OCRs a bounded preview of the first 10 PDF pages, examines the resulting text with TOC rules, and asks Gemini to interpret selected **text** pages when needed. For the Amharic book we tested, the TOC was on PDF page 5 and Gemini recovered 11 active entries from the OCR text.
+
+Important distinction: the preview is not the same thing as sending a scan to Gemini. A Markdown image tag such as `![scan p5](images/...)` is only text naming a file. It does not include the image pixels. The current TOC and chapter-structuring calls use extracted text. Gemini can accept actual image data in a multimodal request, but the current flow does not attach these page-image bytes.
+
+The preview OCR and full-document extraction are separate passes. Therefore, the first 10 pages can be OCRed once for TOC preflight and again during full extraction. The preview is limited so a bad TOC does not require processing all pages first.
+
+Relevant code: [`toc_detector.py`](../worker/toc_detector.py), `PyMuPdfExtractor.detect_toc()` and `extract()` in [`pdf_pipeline.py`](../worker/pdf_pipeline.py).
+
+### Step 6: Full-document extraction and OCR
+
+The extractor scans the document layout, then processes page batches. Current relevant settings are:
+
+- Up to 250 PDF pages (pipeline limit).
+- OCR languages `amh+eng`.
+- Extractor render/OCR settings include 180 DPI, maximum long side 3200 pixels, confidence cutoff 60, and minimum image-region size 24 points.
+- `PDF_EXTRACTION_MAX_WORKERS = 3` in the pipeline.
+- For 101 pages, current scheduling creates five batches of up to 25 pages and runs up to three batches at once.
+- Full-page scans are represented as images, but their OCR text is inserted into the Markdown output; source image tags are preserved for real assets.
+
+Each worker processes its page batch sequentially. Results are sorted back into PDF page order before Markdown is built. This matters because parallel work finishes out of order.
+
+`MAX_CHUNK_CHARS = 9000` is **not** an OCR or Gemini output-token limit. It is the maximum character budget used later when splitting extracted Markdown into Gemini input chunks. The splitter tries page/paragraph boundaries; it does not mean a chapter is limited to 9000 characters.
+
+Relevant code: [`pdf_pipeline.py`](../worker/pdf_pipeline.py), [`pdf_extractor.py`](../examples/pdf_extractor.py), [`chapter_builder.py`](../worker/chapter_builder.py).
+
+### Step 7: Gemini metadata and sequential chapter structuring
+
+After extraction, the pipeline strips recurring margin lines, creates page-aware text chunks, and asks Gemini for book metadata. It then sends each text chunk sequentially to Gemini. Each structuring request includes:
+
+- The new raw OCR Markdown chunk.
+- The currently open chapter index, if any.
+- A small ordered window of up to three TOC entries: the open chapter plus two future entries, or the first three entries before any chapter is open.
+- Page hints when available, explicitly treated as approximate.
+- A strict JSON schema requiring ordered segments, chapter indexes, source-start text, and Markdown.
+
+The model is asked to clean OCR noise and formatting, not to rewrite, summarize, translate, or invent book content. Image tags must be preserved. The application logs chunk page ranges, sizes, and response shape; it does not need to log the user’s full document text to monitor the job.
+
+The output is validated before it changes the accumulator or is saved. This is essential because a valid JSON response can still contain omitted text, hallucinated boundaries, reordered chapters, dropped image tags, or text assigned to the wrong chapter.
+
+The current workflow overrides the client’s default model with `gemini-3.5-flash-lite`; the Python client’s fallback default is `gemini-3.1-flash-lite`. The client timeout is 45 seconds per request. It rotates configured keys and backs off on HTTP 429, selected 5xx statuses, network errors, and timeouts. This transport retry is separate from the chunk-validation retry: transport retries try to get a response; validation retries ask Gemini to correct a response that arrived but failed local checks.
+
+The current API request does not set an application-level `maxOutputTokens` value, and the client extracts response text without retaining the provider’s finish reason. Therefore, when investigating a short model response, distinguish an API-side stop/limit from a response-shape issue and a coverage-validation rejection. Character counts alone do not reveal which one happened.
+
+Relevant code: [`gemini_client.py`](../worker/gemini_client.py), [`chapter_builder.py`](../worker/chapter_builder.py), [`chapter_accumulator.py`](../worker/chapter_accumulator.py).
+
+### Step 8: Chapter accumulation and persistence
+
+Chunks do not necessarily end at chapter boundaries. The accumulator keeps an open chapter’s Markdown tail in memory while processing. When a boundary is validated, it closes the previous chapter, calculates its page range, and can persist it to the draft. The final UI receives completed chapters; a partial tail is not treated as a completed chapter.
+
+The database writes closed chapter rows in a retry-safe way. A chapter ID is derived from the job’s chapter sequence, and repository helpers support idempotent writes and deleting uncheckpointed rows before replay. This prevents a retry from creating duplicate chapter rows.
+
+### Step 9: Completion and cleanup
+
+After all chunks have been accepted and required TOC chapters are present, the worker marks the job `completed`. It deletes temporary extraction artifacts/checkpoint and the uploaded source PDF. On failure, the cleanup path is intentionally different: the source and durable recovery artifacts need to remain available for retry.
+
+The draft book is private until its owner edits it and submits it for moderation. Processing success means “a draft was generated,” not “the book was automatically published.”
+
+## 3. Job states, progress, and what the percentages mean
+
+Progress is an operational estimate stored on the job row, not a measurement of all CPU work remaining. It is useful to show stage changes but should not be interpreted as a precise countdown.
+
+Typical current path:
+
+```text
+uploading → queued → extracting (TOC preflight, about 10%)
+                    extracting (full document, starts about 15%)
+                    formatting (metadata / structuring, about 45–50%)
+                    formatting (chunk progress, up to about 92%)
+                    completed (100%)
+```
+
+The precise stages and messages are written by `worker/pdf_job_resume.py`; check that file if the UI percentage changes. In parallel extraction, the progress callback is reported when a page batch completes, not after every page. The database update itself is throttled. This explains why the status UI could sit at 15% while the logs showed active page starts.
+
+The progress polling endpoints do not do the work. They only read job state and return it to the front end. A repeated `GET /api/jobs/...` is not evidence that the OCR worker is stuck or active; worker logs and status updates are the evidence.
+
+## 4. The main failures and the engineering lessons
+
+### A. `NoSuchKey` while starting a local worker
+
+**Symptom:** B2 returns `NoSuchKey` for `uploads/<user>/<id>.pdf`.
+
+**Cause:** the database job record survives, but the source object was deleted or otherwise missing. The worker needs both the record and the bytes.
+
+**Lesson:** durable job metadata is not a durable input file. Retryability requires preserving the input or another durable representation until success.
+
+### B. TOC detection failed even though the page visibly had a TOC
+
+**Symptom:** `No table of contents detected` after OCR text contained the “Contents” page and likely chapter entries.
+
+**Cause:** OCR quality and regex validation are different from visual page truth. Garbage OCR entries lowered grounding/acceptance. The detector’s Gemini stage also needs readable OCR text. A TOC printed in an image is not automatically understood unless OCR or image bytes are actually supplied.
+
+**Lesson:** treat PDF physical page number and printed page number separately; anchor candidate extraction to the TOC page; use TOC candidates as evidence, not as unquestionable truth. A low threshold can accept junk; a high threshold can reject a real TOC. Inspect candidate lists and grounding results before changing thresholds.
+
+### C. Gemini text response was shorter than the input chunk
+
+**Symptom:** large source chunks produced much shorter Markdown, or text coverage validation failed.
+
+**Cause:** this was not necessarily a logging truncation. Gemini can omit text or hit generation limits, and a JSON response can be syntactically valid but incomplete. The validator compares normalized non-whitespace input/output size and checks source-start quotations and image tags.
+
+**Lesson:** separate input size, model output size, SDK/provider finish reason, JSON parse, and application validation. Never conclude “Gemini truncated” from one character count alone; inspect the actual raw response and finish reason in a safe diagnostic environment.
+
+### D. Duplicate or incomplete chapters
+
+**Symptom:** duplicate chapter headings or a chapter ending mid-paragraph.
+
+**Cause:** chunk boundaries split content independently of semantic chapter boundaries. The accumulator must carry an unfinished chapter tail forward. A single chunk can contain the end of one chapter and start of another, or no chapter boundary at all.
+
+**Lesson:** split the input for context limits, but build chapters as stateful segments across chunks. Never equate a chunk with a chapter.
+
+### E. Hallucinated chapter boundary (`UnmatchedTocTitleError`)
+
+**Symptom:** e.g. “Hallucinated boundary for chapter 8: TOC title … does not fuzzy-match any line in raw chunk.”
+
+**What it means:** Gemini proposed a new chapter index, but its TOC title could not be grounded in the raw OCR chunk. The validator rejects that boundary even if the JSON shape looks correct. The title might be missing or damaged in OCR, or Gemini may have inferred a boundary from the TOC order/page hint. The error alone cannot prove which.
+
+**Current recovery behavior:** the first malformed/invalid response gets one retry at a lower temperature. Certain ungrounded boundary or invalid-null errors get one further targeted recovery attempt with the validation reason and a stricter instruction. If that still fails, the chunk fails and the job is marked failed; previous accepted chunks/checkpoint remain available.
+
+**Lesson:** more permissive prompts are not always safer. Accepting a boundary without source evidence can misfile paragraphs. A future fail-safe design can preserve uncertain text with the open chapter or flag a draft for review, but it must never silently discard text or claim the chapter split is verified.
+
+### F. The OCR job timed out at 45 minutes
+
+**Symptom:** GitHub Actions reached its configured 45-minute timeout while the UI remained around 15%.
+
+**What the first logs showed:** page-start events were separated by minutes; three Tesseract processes each used more than 100% CPU and reported high CPU wait. Memory use was low. That pointed to CPU oversubscription rather than a missing OCR language or memory shortage.
+
+**What the environment report showed:** `nproc` reported one CPU available to the job, although other host-level tools reported a four-CPU machine. For this process, the effective availability is what matters. `amh`, `eng`, and `osd` were installed. Tesseract was 5.5.0 with OpenMP enabled.
+
+**Controlled change and result:** the workflow set `OMP_THREAD_LIMIT=1` while keeping three page workers. On the next run, page processing was roughly 0.3–2.6 seconds in the supplied samples, and all 101 pages completed OCR in about 76 seconds. This strongly confirms oversubscription from Tesseract’s internal threads combined with multiple worker processes as the cause of the dramatic slowdown.
+
+**Lesson:** more processes do not guarantee more throughput. Measure the CPUs available to the job, not just RAM or the host’s advertised CPU count. A process pool multiplied by each child’s OpenMP threads can oversubscribe a small CPU quota. The OpenMP limit is now part of the remote workflow.
+
+**Remaining tuning question:** the successful run used three workers with `OMP_THREAD_LIMIT=1`, but the job reported one CPU. A one-worker versus three-worker comparison could determine whether a smaller process pool is faster or simply less wasteful. Do that as a separate controlled test so the effect is attributable.
+
+### G. OCR failure behavior can hide missing text
+
+The page worker catches a page exception, records an error, and returns an empty page result so one bad page does not crash the whole book. That is “continue processing,” but it is not automatically “complete content.” The higher pipeline should surface page errors and mark partial output for review. Continuing safely requires preserving the failure signal.
+
+## 5. Retry, checkpoints, and durable artifacts
+
+There are two different retry situations.
+
+### Retry before extraction has been saved
+
+The worker must download the PDF again, run TOC preflight and full OCR, and rebuild chunks. A timeout in the middle of OCR occurs before the completed extraction archive is uploaded, so retrying that run repeats OCR. The remote source PDF is retained on failure so the retry has an input.
+
+### Retry after extraction artifacts and a checkpoint exist
+
+The worker loads the durable archive and checkpoint from B2. It validates the source SHA-256, TOC data, chunk count, and checkpoint fields. It does not need to run OCR again. The checkpoint includes the next chunk index, next chapter ID, and accumulator state: open chapter index and Markdown tail, page range, seen chapter indices, and closed count.
+
+After a chunk is validated, closed chapters are persisted, and the checkpoint is written for the next chunk. On retry, rows beyond the last checkpoint boundary are removed before replay. This handles a crash between chapter writes and checkpoint write without duplicating chapters.
+
+The artifact archive includes cleaned Markdown, exact chunk boundaries, TOC result, metadata, page count, scanned flag, PDF metadata, cover, extracted images, filename map, and embedded PDF TOC. It is stored with a manifest version and source hash.
+
+One subtle timing detail: the archive is uploaded after extraction, cleanup, chunking, and metadata extraction. A failure during OCR, metadata generation, or before the archive upload can still require rebuilding extraction on retry. Once the archive and initial checkpoint exist, later chunk failures can resume without OCR. The worker creates or reuses the draft before structuring; a failed job can therefore have a private draft containing only the chapters accepted so far. The checkpoint controls what is retained or replayed on retry.
+
+```mermaid
+flowchart TD
+    A[Start worker] --> B{Valid checkpoint in B2?}
+    B -- No --> C[Download source PDF]
+    C --> D[TOC preflight and full OCR]
+    D --> E[Clean, chunk, extract metadata]
+    E --> F[Upload extraction archive and initial checkpoint]
+    B -- Yes --> G[Load archive and checkpoint]
+    F --> H[Process next Gemini chunk]
+    G --> H
+    H --> I{Response validates?}
+    I -- No --> J[One lower-temperature retry]
+    J --> K{Retry validates?}
+    K -- Yes --> L[Persist newly closed chapters]
+    K -- No, recoverable boundary/null error --> M[One targeted retry]
+    M --> N{Targeted response validates?}
+    N -- No --> X[Fail job; preserve source and last checkpoint]
+    N -- Yes --> L
+    K -- No, other validation error --> X
+    I -- Yes --> L
+    L --> O[Save next-chunk checkpoint]
+    O --> P{More chunks?}
+    P -- Yes --> H
+    P -- No --> Q[Complete job and delete temporary objects]
+```
+
+```text
+B2: pdf-jobs/<job-id>/extraction.zip
+B2: pdf-jobs/<job-id>/checkpoint.json
+DB: same job row + draft book slug + persisted closed chapters
+```
+
+The retry endpoint reuses the same job ID and checks that the original source PDF still exists. The worker reuses the job’s draft slug. If no valid checkpoint exists, it restarts processing from the source; if a checkpoint exists, it resumes the next unaccepted chunk. “2/19 chunks” is progress, not by itself proof that a valid checkpoint was persisted.
+
+Relevant code: [`pdf_job_resume.py`](../worker/pdf_job_resume.py), [`pdf_job_artifacts.py`](../worker/pdf_job_artifacts.py), checkpoint helpers in [`pdf_pipeline.py`](../worker/pdf_pipeline.py), idempotent repository methods in [`book_repository.py`](../app/services/book_repository.py), retry route in [`routes.py`](../app/routes.py).
+
+## 6. Fail-fast versus fail-safe
+
+These terms are about what the system does when it encounters an error.
+
+### Fail fast
+
+Stop immediately when continuing would be unsafe or meaningless. Examples: invalid PDF header, unsupported/corrupt checkpoint, source hash mismatch, missing required configuration, or a chapter response that cannot be safely mapped after bounded recovery.
+
+**Benefit:** prevents false success and limits wasted work. **Cost:** the user must retry or review; a recoverable issue may stop a long job.
+
+### Fail safe / fail soft
+
+Continue past a local failure only if the system preserves the failure signal and does not pretend the result is complete. Examples: retry one page; keep the draft private and mark it incomplete; retain the source page; keep a chunk in the open chapter rather than inventing a split; expose “needs review.”
+
+**Benefit:** keeps useful work and reduces restart cost. **Cost:** state and UI become more complex; a partial draft must never be mistaken for a complete book.
+
+### A useful rule
+
+Recover locally, validate before committing state, and fail the job only when integrity cannot be maintained. Never solve a failure by silently omitting text or by making an unverified chapter boundary look certain.
+
+## 7. What the OCR benchmark taught us about performance
+
+The first local benchmark on the named 101-page scan completed in about 5m51s with one worker and about 2m15s with three workers. The initial remote run behaved very differently: after roughly 45 minutes it had only started around page 14. The remote diagnostic samples showed high Tesseract CPU use and high CPU wait, while memory was mostly free.
+
+The second remote run had `OMP_THREAD_LIMIT=1`. Its full OCR stage completed all 101 pages in about 76 seconds, after which Gemini structuring began. The environmental report confirmed:
+
+```text
+CPU count: 1
+Memory: 15 GiB total, about 1.3 GiB used
+Tesseract: 5.5.0
+Languages: amh, eng, osd
+OMP_THREAD_LIMIT: 1
+```
+
+The phrase “CPU count: 1” means the job’s process sees one available CPU according to `nproc`; the host may report more CPUs. The application should size parallelism for the job’s effective quota, not for the host label. RAM being available does not make CPU-bound OCR faster.
+
+The useful metrics are:
+
+- **Page elapsed time:** how long the complete page-processing function took.
+- **CPU %:** `pidstat` can show a process using more than 100% when it uses multiple cores.
+- **CPU wait:** high wait means runnable work is waiting to be scheduled; compare it with available CPUs.
+- **RSS / %MEM:** actual resident memory; low usage argues against a RAM bottleneck.
+- **Stage wall time:** TOC, full OCR, artifact write, Gemini, database persistence separately.
+
+The performance fix was evidence-based: record environment and timings, form a hypothesis (CPU/thread oversubscription), change one variable, and compare the same book. That is much more informative than randomly changing DPI, workers, and OCR language at once.
+
+## 8. Git and deployment workflow: what each action does
+
+### The four Git concepts
+
+```text
+Working tree changes → staging area → local commit → remote branch (`origin/main`)
+```
+
+- **Working tree:** edits currently on your computer.
+- **`git add <file>`:** stages only the named file(s) for the next commit.
+- **`git commit`:** records a local snapshot with a message. It does not upload it.
+- **`git push origin main`:** sends commits on local `main` to GitHub’s `main` branch.
+
+The GitHub Actions workflow is manually dispatched by the web application. Pushing code updates what a later dispatch can run; pushing does not itself process a PDF. The workflow’s `ref` determines which branch/commit GitHub checks out. The job ID tells the worker which database row and storage object to process.
+
+### Safe targeted workflow used for the diagnostics
+
+```powershell
+git status --short --branch
+git diff -- .github/workflows/process-pdf.yml examples/pdf_extractor.py
+git add -- .github/workflows/process-pdf.yml examples/pdf_extractor.py
+git diff --cached --check
+git diff --cached --stat
+git commit -m "Describe the focused change"
+git push origin main
+```
+
+This sequence deliberately avoids staging unrelated files. In the diagnostic commits, a local SQLite database and other `.agents` files were left out. A commit should contain the intended change only; inspect `git status` and `git diff --cached` before committing.
+
+After pushing, the next workflow run should show the new commit near the top of its GitHub Actions run page. Existing runs do not change when new code is pushed. A retry dispatch starts a new workflow execution; the worker’s artifact/checkpoint logic determines whether that execution repeats extraction or resumes structuring.
+
+### Where to read logs
+
+The worker’s `logging` output appears under **GitHub → Actions → Process Uploaded PDF → Run PDF processing job**. The OCR environment is in the `Report OCR environment` step. Vercel logs show the web app and dispatcher; they do not show the remote Python worker’s full OCR work. GitHub is neither the PDF database nor the PDF’s permanent storage.
+
+## 9. Local development and production are separate modes
+
+The current project has an explicit local runtime. `PDF_RUNTIME=local` selects:
+
+- SQLite at `LOCAL_DATABASE_PATH` for local user/job/book data.
+- Filesystem-backed object storage under `LOCAL_STORAGE_ROOT` instead of B2.
+- `LocalProcessDispatcher`, which starts `python -m worker.run_job` on the same machine instead of dispatching GitHub Actions.
+- The same Gemini API as the remote flow, so `GEMINI_API_KEY` is still needed for model calls.
+
+The sample file is [`.env.local.example`](../.env.local.example). Copy it to `.env.local` and set its local secret values. `PDF_RUNTIME` defaults to `remote`; do not assume a local `.env` file switches modes unless your shell/application actually loads it. The local and remote DB/storage paths are intended to be separate so clearing local development data does not delete production data.
+
+The local mode is useful for UI flow, storage lifecycle, and worker debugging. It is not a perfect performance proxy for GitHub: the CPU architecture, CPU quota, OS, Tesseract version, language data, and storage latency differ. Our local Windows Tesseract 5.4 timing and remote Ubuntu Tesseract 5.5 timing were not directly interchangeable until we measured them.
+
+## 10. How to investigate the next failure
+
+Use this order so evidence stays tied to the correct subsystem:
+
+1. **Identify the run and code version.** Record the job ID, GitHub Actions run, branch/commit, status, and exact stage message.
+2. **Find the last completed stage.** Look for TOC accepted, OCR pages completed, extraction archive uploaded, chunk number, and last checkpoint.
+3. **Classify the error.** Storage/source (`NoSuchKey`), OCR/page processing, Gemini transport/rate limit, malformed Gemini JSON, content validation, DB persistence, or GitHub timeout are different failure classes.
+4. **Compare expected and actual counters.** Page count vs pages completed; input vs output coverage; expected vs emitted image tags; chunk number vs checkpoint; TOC entries vs seen chapters.
+5. **Check the relevant evidence.** For OCR: Tesseract version/languages, CPU count, `pidstat`, page durations. For Gemini: request attempt, HTTP status, retry count, finish reason if logged, response shape. For resume: artifact/checkpoint existence and source hash.
+6. **Change one thing at a time.** For example, keep workers constant and change only `OMP_THREAD_LIMIT`, as we did. If you change OCR DPI, worker count, model, and chunk size together, you will not know which change helped.
+7. **Preserve recoverable state.** Do not delete the source PDF or recovery artifacts while diagnosing a failed job. Avoid dumping raw book text into shared logs; counts and hashes are usually enough.
+8. **After a fix, rerun the same PDF and compare.** Record duration, quality, error rate, CPU, memory, and pages/chunks completed. Speed without text-quality checks can be a false improvement.
+
+## 11. Concepts glossary
+
+| Term | Meaning in this project |
+|---|---|
+| API route | Flask endpoint used by the browser or another service |
+| Object key | A path-like name for a file in B2 or local storage |
+| Workflow dispatch | GitHub API request that starts a workflow with an input job ID |
+| Worker | Background Python process that performs long-running PDF work |
+| OCR | Turning page image pixels into text; current engine is Tesseract |
+| TOC | Table of contents; chapter names and page hints used to ground structuring |
+| Physical PDF page | Zero-based internally or one-based in logs; the actual page position in the PDF |
+| Printed page number | Number printed on the scanned page; may differ from PDF page position |
+| Markdown chunk | A bounded piece of extracted text sent to Gemini; it may cross chapter boundaries |
+| Open chapter tail | Text assigned to a chapter that has not yet been closed by a later boundary |
+| Checkpoint | Durable state that says which chunk is next and how chapter accumulation stood after the last accepted chunk |
+| Idempotency | Repeating a write has the same result as doing it once, rather than duplicating data |
+| CPU oversubscription | More runnable threads/processes than the job’s CPU quota can schedule efficiently |
+| `OMP_THREAD_LIMIT` | OpenMP environment limit applied to native programs such as Tesseract; currently set to `1` in the workflow |
+| Fail-safe | Continue only while preserving errors and preventing incomplete output from looking complete |
+| Fail-fast | Stop when integrity cannot be maintained safely |
+
+## 12. What we know, and what still needs measurement
+
+**Verified from code and run logs:** the pipeline has a 10-page TOC preflight, whole-document OCR, three worker processes maximum, sequential Gemini chunks capped at 9000 characters, validation retries, durable extraction/checkpoint artifacts, same-job retry, and a remote `OMP_THREAD_LIMIT=1` setting. The named scanned PDF completed OCR in about 76 seconds after the OpenMP limit was applied.
+
+**Still worth measuring before tuning further:** whether one worker is faster than three on a runner that reports one available CPU; how representative this single PDF is; whether page-error records are surfaced all the way to the UI; and how often Gemini recovery succeeds on boundary/coverage errors. The right answer comes from repeated timing and text-quality checks, not assumptions.
+
+## Source map
+
+- Upload UI: [`app/static/js/upload.js`](../app/static/js/upload.js)
+- Flask application/runtime selection: [`app/__init__.py`](../app/__init__.py), [`app/services/runtime_config.py`](../app/services/runtime_config.py)
+- Remote/local dispatch: [`app/services/dispatcher.py`](../app/services/dispatcher.py)
+- Job API/state/retry: [`app/services/pdf_jobs.py`](../app/services/pdf_jobs.py), [`app/routes.py`](../app/routes.py)
+- PDF workflow: [`.github/workflows/process-pdf.yml`](../.github/workflows/process-pdf.yml)
+- Worker entrypoint and pipeline: [`worker/run_job.py`](../worker/run_job.py), [`worker/pdf_pipeline.py`](../worker/pdf_pipeline.py), [`worker/pdf_job_resume.py`](../worker/pdf_job_resume.py)
+- TOC and extraction: [`worker/toc_detector.py`](../worker/toc_detector.py), [`examples/pdf_extractor.py`](../examples/pdf_extractor.py)
+- Gemini and chunking: [`worker/gemini_client.py`](../worker/gemini_client.py), [`worker/chapter_builder.py`](../worker/chapter_builder.py)
+- Validation/accumulation: [`worker/chapter_accumulator.py`](../worker/chapter_accumulator.py)
+- Durable resume artifacts: [`worker/pdf_job_artifacts.py`](../worker/pdf_job_artifacts.py)
+- Book/chapter persistence: [`app/services/book_repository.py`](../app/services/book_repository.py)
