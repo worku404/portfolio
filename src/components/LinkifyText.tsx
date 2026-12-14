@@ -19,6 +19,8 @@ const ENTITY_LINKS: readonly EntityMapping[] = [
   { label: "INSA Summer Camp", href: "/notes/insa-summer-camp" },
 ];
 
+const INLINE_CODE_REGEX = /(`[^`]+`)/g;
+
 const ENTITY_REGEX = new RegExp(
   `(${ENTITY_LINKS.map((item) =>
     item.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -26,7 +28,7 @@ const ENTITY_REGEX = new RegExp(
   "g"
 );
 
-export function LinkifyText({ text }: { readonly text: string }): ReactNode {
+function renderEntityLinks(text: string, keyPrefix: string): ReactNode {
   const parts = text.split(ENTITY_REGEX);
 
   return parts.map((part, index) => {
@@ -35,9 +37,24 @@ export function LinkifyText({ text }: { readonly text: string }): ReactNode {
       return part;
     }
     return (
-      <Link key={`${match.href}-${index}`} href={match.href} className="content-link">
+      <Link
+        key={`${keyPrefix}-${match.href}-${index}`}
+        href={match.href}
+        className="content-link"
+      >
         {part}
       </Link>
     );
+  });
+}
+
+export function LinkifyText({ text }: { readonly text: string }): ReactNode {
+  const segments = text.split(INLINE_CODE_REGEX);
+
+  return segments.map((segment, index) => {
+    if (segment.length >= 2 && segment.startsWith("`") && segment.endsWith("`")) {
+      return <code key={`code-${index}`}>{segment.slice(1, -1)}</code>;
+    }
+    return renderEntityLinks(segment, `seg-${index}`);
   });
 }

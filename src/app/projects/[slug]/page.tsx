@@ -49,7 +49,9 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           {project.subtitle} · {project.role}
         </p>
 
-        <p>{project.summary}</p>
+        <p>
+          <LinkifyText text={project.summary} />
+        </p>
 
         <div className="my-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-[var(--border)] py-3 font-sans text-xs">
           {project.liveUrl && (

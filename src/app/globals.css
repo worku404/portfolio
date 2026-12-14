@@ -436,7 +436,7 @@ html:not(.dark) .home-painting .home-painting-dark {
   margin: 2.25rem 0;
 }
 
-.article-prose code {
+:where(code) {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.85em;
   background-color: var(--code-bg);
@@ -501,7 +501,7 @@ html:not(.dark) .home-painting .home-painting-dark {
   white-space: pre-wrap;
 }
 
-.article-prose pre code {
+:where(pre code) {
   background: transparent;
   border: 0;
   padding: 0;

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { LinkifyText } from "@/components/LinkifyText";
 import type { ProjectItem } from "@/data/projects";
 
 interface ProjectsDirectoryProps {
@@ -26,7 +27,7 @@ function ProjectRow({ project }: { readonly project: ProjectItem }) {
         {project.subtitle} · {project.role}
       </p>
       <p className="mt-3 text-[15.5px] leading-relaxed text-[var(--text)]">
-        {project.summary}
+        <LinkifyText text={project.summary} />
       </p>
       <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 font-sans text-xs">
         <Link
