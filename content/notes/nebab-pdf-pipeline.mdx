@@ -10,7 +10,7 @@ order: 1
 
 This guide is a step-by-step explanation of the PDF upload and processing system, the failures we saw while building it, how we investigated them, and what the evidence taught us. It is written for someone learning the system, not just for someone looking for a quick operational checklist.
 
-The code references and behavior below were checked against the repository at commit `7f748cc` (5 December 2026), including the OCR diagnostics and `OMP_THREAD_LIMIT=1` experiment. When code changes, use the linked source files as the final authority. The older [`PDF_PIPELINE_ARCHITECTURE.md`](PDF_PIPELINE_ARCHITECTURE.md) is a useful overview, but some operational details in it predate the resumable pipeline and the recent OCR diagnostics.
+The code references and behavior below were checked against the repository at commit `7f748cc` (5 December 2026), including the OCR diagnostics and `OMP_THREAD_LIMIT=1` experiment. The older `PDF_PIPELINE_ARCHITECTURE.md` is a useful overview, but some operational details in it predate the resumable pipeline and the recent OCR diagnostics.
 
 ## How to use this guide
 
@@ -63,7 +63,7 @@ The upload page and JavaScript validate the PDF shape and size before uploading.
 
 The PDF itself does not pass through the Flask request body. The browser sends it directly to object storage. This avoids holding a large file in a short-lived web request.
 
-Relevant code: [`upload.js`](../app/static/js/upload.js), [`routes.py`](../app/routes.py), [`pdf_jobs.py`](../app/services/pdf_jobs.py), [`storage.py`](../app/services/storage.py).
+Relevant code: `app/static/js/upload.js`, `app/routes.py`, `app/services/pdf_jobs.py`, `app/services/storage.py`.
 
 ### Step 2: The browser uploads the bytes to B2
 
@@ -81,7 +81,7 @@ The `/start` endpoint checks that the object exists in storage, changes the job 
 
 This dispatch is asynchronous. The HTTP request returns while the GitHub runner is doing the actual work. The web app later reads progress from the database and returns it to the browser.
 
-Relevant code: [`dispatcher.py`](../app/services/dispatcher.py), [workflow](../.github/workflows/process-pdf.yml), [`run_job.py`](../worker/run_job.py).
+Relevant code: `app/services/dispatcher.py`, `.github/workflows/process-pdf.yml`, `worker/run_job.py`.
 
 ### Step 4: The worker loads the job and source PDF
 
@@ -97,7 +97,7 @@ Important distinction: the preview is not the same thing as sending a scan to Ge
 
 The preview OCR and full-document extraction are separate passes. Therefore, the first 10 pages can be OCRed once for TOC preflight and again during full extraction. The preview is limited so a bad TOC does not require processing all pages first.
 
-Relevant code: [`toc_detector.py`](../worker/toc_detector.py), `PyMuPdfExtractor.detect_toc()` and `extract()` in [`pdf_pipeline.py`](../worker/pdf_pipeline.py).
+Relevant code: `worker/toc_detector.py`, `PyMuPdfExtractor.detect_toc()` and `extract()` in `worker/pdf_pipeline.py`.
 
 ### Step 6: Full-document extraction and OCR
 
@@ -114,7 +114,7 @@ Each worker processes its page batch sequentially. Results are sorted back into 
 
 `MAX_CHUNK_CHARS = 9000` is **not** an OCR or Gemini output-token limit. It is the maximum character budget used later when splitting extracted Markdown into Gemini input chunks. The splitter tries page/paragraph boundaries; it does not mean a chapter is limited to 9000 characters.
 
-Relevant code: [`pdf_pipeline.py`](../worker/pdf_pipeline.py), [`pdf_extractor.py`](../examples/pdf_extractor.py), [`chapter_builder.py`](../worker/chapter_builder.py).
+Relevant code: `worker/pdf_pipeline.py`, `examples/pdf_extractor.py`, `worker/chapter_builder.py`.
 
 ### Step 7: Gemini metadata and sequential chapter structuring
 
@@ -134,7 +134,7 @@ The current workflow overrides the client’s default model with `gemini-3.5-fla
 
 The current API request does not set an application-level `maxOutputTokens` value, and the client extracts response text without retaining the provider’s finish reason. Therefore, when investigating a short model response, distinguish an API-side stop/limit from a response-shape issue and a coverage-validation rejection. Character counts alone do not reveal which one happened.
 
-Relevant code: [`gemini_client.py`](../worker/gemini_client.py), [`chapter_builder.py`](../worker/chapter_builder.py), [`chapter_accumulator.py`](../worker/chapter_accumulator.py).
+Relevant code: `worker/gemini_client.py`, `worker/chapter_builder.py`, `worker/chapter_accumulator.py`.
 
 ### Step 8: Chapter accumulation and persistence
 
@@ -280,7 +280,7 @@ DB: same job row + draft book slug + persisted closed chapters
 
 The retry endpoint reuses the same job ID and checks that the original source PDF still exists. The worker reuses the job’s draft slug. If no valid checkpoint exists, it restarts processing from the source; if a checkpoint exists, it resumes the next unaccepted chunk. “2/19 chunks” is progress, not by itself proof that a valid checkpoint was persisted.
 
-Relevant code: [`pdf_job_resume.py`](../worker/pdf_job_resume.py), [`pdf_job_artifacts.py`](../worker/pdf_job_artifacts.py), checkpoint helpers in [`pdf_pipeline.py`](../worker/pdf_pipeline.py), idempotent repository methods in [`book_repository.py`](../app/services/book_repository.py), retry route in [`routes.py`](../app/routes.py).
+Relevant code: `worker/pdf_job_resume.py`, `worker/pdf_job_artifacts.py`, checkpoint helpers in `worker/pdf_pipeline.py`, idempotent repository methods in `app/services/book_repository.py`, retry route in `app/routes.py`.
 
 ## 6. Fail-fast versus fail-safe
 
@@ -372,7 +372,7 @@ The current project has an explicit local runtime. `PDF_RUNTIME=local` selects:
 - `LocalProcessDispatcher`, which starts `python -m worker.run_job` on the same machine instead of dispatching GitHub Actions.
 - The same Gemini API as the remote flow, so `GEMINI_API_KEY` is still needed for model calls.
 
-The sample file is [`.env.local.example`](../.env.local.example). Copy it to `.env.local` and set its local secret values. `PDF_RUNTIME` defaults to `remote`; do not assume a local `.env` file switches modes unless your shell/application actually loads it. The local and remote DB/storage paths are intended to be separate so clearing local development data does not delete production data.
+The sample file is `.env.local.example`. Copy it to `.env.local` and set its local secret values. `PDF_RUNTIME` defaults to `remote`; do not assume a local `.env` file switches modes unless your shell/application actually loads it. The local and remote DB/storage paths are intended to be separate so clearing local development data does not delete production data.
 
 The local mode is useful for UI flow, storage lifecycle, and worker debugging. It is not a perfect performance proxy for GitHub: the CPU architecture, CPU quota, OS, Tesseract version, language data, and storage latency differ. Our local Windows Tesseract 5.4 timing and remote Ubuntu Tesseract 5.5 timing were not directly interchangeable until we measured them.
 
@@ -416,16 +416,11 @@ Use this order so evidence stays tied to the correct subsystem:
 
 **Still worth measuring before tuning further:** whether one worker is faster than three on a runner that reports one available CPU; how representative this single PDF is; whether page-error records are surfaced all the way to the UI; and how often Gemini recovery succeeds on boundary/coverage errors. The right answer comes from repeated timing and text-quality checks, not assumptions.
 
-## Source map
+## Related notes, Flutter client & connected projects
 
-- Upload UI: [`app/static/js/upload.js`](../app/static/js/upload.js)
-- Flask application/runtime selection: [`app/__init__.py`](../app/__init__.py), [`app/services/runtime_config.py`](../app/services/runtime_config.py)
-- Remote/local dispatch: [`app/services/dispatcher.py`](../app/services/dispatcher.py)
-- Job API/state/retry: [`app/services/pdf_jobs.py`](../app/services/pdf_jobs.py), [`app/routes.py`](../app/routes.py)
-- PDF workflow: [`.github/workflows/process-pdf.yml`](../.github/workflows/process-pdf.yml)
-- Worker entrypoint and pipeline: [`worker/run_job.py`](../worker/run_job.py), [`worker/pdf_pipeline.py`](../worker/pdf_pipeline.py), [`worker/pdf_job_resume.py`](../worker/pdf_job_resume.py)
-- TOC and extraction: [`worker/toc_detector.py`](../worker/toc_detector.py), [`examples/pdf_extractor.py`](../examples/pdf_extractor.py)
-- Gemini and chunking: [`worker/gemini_client.py`](../worker/gemini_client.py), [`worker/chapter_builder.py`](../worker/chapter_builder.py)
-- Validation/accumulation: [`worker/chapter_accumulator.py`](../worker/chapter_accumulator.py)
-- Durable resume artifacts: [`worker/pdf_job_artifacts.py`](../worker/pdf_job_artifacts.py)
-- Book/chapter persistence: [`app/services/book_repository.py`](../app/services/book_repository.py)
+- **Project & Android APK:** [Reading Platform (ንባብ)](/projects/nbab) · [Download Nebab-v0.1.0-arm64.apk](https://github.com/worku404/nbab/releases/download/v0.1.0/Nebab-v0.1.0-arm64.apk)
+- **Mobile client architecture:** [Nebab Flutter Android Client: Architecture & Offline Sync](/notes/nebab-flutter-client) documents how the native Flutter app (`flutterApp/`) uses the same presigned upload/start/job-status APIs, caches chapters in SQLite, and stores signed Flask session cookies in `flutter_secure_storage`.
+- **Related architecture across other projects:**
+  - [BunaVision](/projects/bunavision) & [Django & FastAPI backends](/notes/django-fastapi-architecture) — decoupled service boundaries, contract-first APIs, and direct object-storage uploads (AWS S3 in BunaVision vs. Backblaze B2 in Nebab).
+  - [StudyVerse](/projects/studyverse), [MedFinder](/projects/medfinder), & [My Shop](/projects/my-shop) — moving long-running work out of the HTTP request cycle (Celery workers vs. Nebab's GitHub Actions worker) and bilingual/multilingual UI support.
+  - [Gold Blog](/projects/gold-blog) — Markdown publishing workflows and multi-key Gemini API rotation.

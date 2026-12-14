@@ -1,0 +1,81 @@
+---
+title: "Nebab Flutter Android Client: Architecture & Offline Sync"
+date: "December 2026"
+isoDate: "2026-12-14"
+summary: "How the native Flutter Android client for Reading Platform (ንባብ) integrates with the Flask API, caches books in SQLite for offline reading, handles local-first chapter edits, and queues PDF uploads."
+order: 2
+---
+
+The native Android client for [Reading Platform (ንባብ)](/projects/nbab) lives under `flutterApp/` (`com.nebab.nebab_mobile`, package version `0.1.0+1`) and talks directly to the existing Flask backend—not a WebView wrapper.
+
+- **Android release APK (v0.1.0 arm64):** [Download Nebab-v0.1.0-arm64.apk](https://github.com/worku404/nbab/releases/download/v0.1.0/Nebab-v0.1.0-arm64.apk)
+- **Live web platform:** [nbab.vercel.app](https://nbab.vercel.app/)
+- **Companion deep dive:** [Nebab PDF Pipeline: Engineering Learning Guide](/notes/nebab-pdf-pipeline)
+
+<YouTubeEmbed
+  id="kNjBRxdXgsQ"
+  title="Reading Platform (ንባብ) walkthrough demo"
+/>
+
+## System boundary & authentication
+
+The Flutter app owns presentation, local SQLite caching, and HTTP transport to a build-time `API_BASE_URL` (passed via `--dart-define=API_BASE_URL=...`). Flask remains authoritative for authentication, book visibility, editor permissions (`BookAccessPolicy`), upload authorization, and publishing.
+
+```mermaid
+flowchart TD
+    User[Reader or contributor] --> UI[Flutter Android UI]
+    UI --> Core[API, session, book and upload services]
+    Core --> Local[(App-private SQLite and files)]
+    Core -->|JSON with session cookie| Flask[Flask website and API]
+    Core -->|PUT to returned short-lived URL| Storage[Backblaze B2 / upload storage]
+    Flask --> DB[(Neon PostgreSQL / DB)]
+    Flask --> Storage
+    Flask -->|Dispatch and status| Worker[GitHub Actions PDF worker]
+    Worker --> Storage
+    Worker --> Providers[Tesseract OCR, Groq & Gemini]
+    Worker --> DB
+```
+
+- **Signed session cookies instead of bearer tokens:** `MobileApiClient` posts credentials to `/api/auth/login` or `/api/auth/register`, extracts Flask's signed `session` cookie from `Set-Cookie`, and persists it in `flutter_secure_storage` via `SessionStore`.
+- **Origin-scoped cookies & safe redirects:** The cookie is attached only when scheme, host, and port match `API_BASE_URL`. Book-asset redirects (up to 5 HTTP(S) hops) are followed manually so redirected object-storage requests never receive the Flask session cookie.
+- **No backend secrets on device:** The client never holds Neon PostgreSQL, Backblaze B2, GitHub Actions, Groq, or Gemini credentials.
+
+## Offline SQLite cache (`nebab_offline.db`, schema v5)
+
+`LocalDatabase.open()` creates `nebab_offline.db` in `getApplicationSupportDirectory()` alongside app-private asset files under `book_assets/<account-segment>/<book-slug>/` and queued PDFs under `pending_pdfs/`.
+
+| Table | Responsibility | Scope |
+|---|---|---|
+| `books` | Catalog metadata, manifest JSON/ETag, server revision, downloaded flag | `(account_id, slug)` |
+| `chapters` | Chapter title, `body_markdown`, ETag, reading time | `(account_id, book_slug, chapter_id, language)` |
+| `reading_progress` | Last chapter, scroll fraction, completed IDs (device-local) | `(account_id, book_slug, language)` |
+| `pending_mutations` | Local chapter edit payload, base ETag, retry state | Mutation ID |
+| `chapter_versions` | Server snapshots captured before applying an edit over changed remote content | Account/book/chapter/language |
+| `pending_pdf_uploads` | Queue state, local source path, remote job ID, progress | Upload ID |
+| `downloaded_assets` | Remote asset URL, local path, ETag, byte count | Account/book/remote URL |
+| `app_settings` | UI language and theme | Device-level |
+
+Key boundaries from the checked-in implementation:
+
+- **ETag revalidation:** Manifests and chapters use `If-None-Match`. A `304 Not Modified` is accepted only when a local cached copy already exists; asset transfers stream to a `.part` file before atomic rename.
+- **Device-local reading progress:** Position, scroll fraction, and completed chapters stay in SQLite and do not call the website's `/api/books/<slug>/progress` routes. Signing out clears the session cookie while preserving account-keyed downloads and progress on device.
+- **Local-first chapter editing:** Edits write to `chapters` and `pending_mutations` first. On sync, if the server's ETag changed, `ChapterEditService` saves the remote copy to `chapter_versions` before sending `PUT /api/books/<slug>/chapters/<id>`.
+
+## PDF upload workflow from Android
+
+The mobile upload flow reuses the same asynchronous backend pipeline documented in [Nebab PDF Pipeline: Engineering Learning Guide](/notes/nebab-pdf-pipeline):
+
+1. `PdfUploadService` copies the selected PDF into `pending_pdfs/` and records a row in `pending_pdf_uploads`.
+2. It calls `POST /api/uploads/presign` (or `POST /api/uploads/<job_id>/presign` to refresh an expired slot) and streams the file via `PUT` directly to the returned short-lived Backblaze B2 URL.
+3. It calls `POST /api/uploads/<job_id>/start`, polls `GET /api/jobs/<job_id>`, and once complete, automatically downloads the resulting book's chapters, covers, and inline `/api/books/<slug>/assets/<filename>` images for offline reading.
+4. Uploads and edit sync run while the app is active/resumed (no Android `WorkManager` background transfer yet; interrupted `PUT`s restart from byte zero).
+
+## Connected concepts across my other projects
+
+Building Nebab's web + mobile + worker split connects directly to patterns used across the rest of my portfolio:
+
+- **Contract-first decoupled services ([BunaVision](/projects/bunavision) · [Django & FastAPI backends](/notes/django-fastapi-architecture)):** Just as BunaVision separates its React UI, FastAPI core API, and YOLOv8 inference service behind OpenAPI contracts, Nebab separates its Flutter client (`app/mobile/routes.py`, `app/mobile/uploads.py`), Flask web/API layer, and GitHub Actions PDF worker (`worker/`).
+- **Direct-to-object-storage uploads ([BunaVision](/projects/bunavision)):** Nebab streams PDFs directly to Backblaze B2 (S3-compatible) using short-lived presigned URLs, mirroring how BunaVision offloads coffee-bean imagery to AWS S3.
+- **Asynchronous background workers ([StudyVerse](/projects/studyverse) · [MedFinder](/projects/medfinder) · [My Shop](/projects/my-shop)):** Long-running tasks—OCR + LLM structuring in Nebab, scheduled nudges in StudyVerse, email/notification dispatch in MedFinder, and WeasyPrint PDF invoices in My Shop—always leave the HTTP request cycle (via GitHub Actions in Nebab or Celery in the Django apps).
+- **Multi-key Gemini resilience & Markdown publishing ([Gold Blog](/projects/gold-blog) · [StudyVerse](/projects/studyverse)):** Nebab's worker rotates Gemini API keys with backoff on HTTP 429 and pairs Gemini with Groq, echoing the multi-key Gemini rotation in Gold Blog and Gemini integration in StudyVerse.
+- **Amharic & English localization ([StudyVerse](/projects/studyverse) · [My Shop](/projects/my-shop)):** Nebab's bilingual `አማ / EN` reader and pre-generated audio narration sit alongside StudyVerse's Amharic/Afaan Oromoo/English UI and My Shop's `django-parler` localization (`en`, `es`, `am`).

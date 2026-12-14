@@ -26,6 +26,7 @@ export interface ProjectItem {
   readonly summary: string;
   readonly liveUrl?: string;
   readonly repoUrl?: string;
+  readonly apkUrl?: string;
   readonly repoVisibility: "public" | "private";
   readonly youtubeId?: string;
   readonly stack: readonly string[];
@@ -283,22 +284,29 @@ export const projects: readonly ProjectItem[] = [
   {
     slug: "nbab",
     title: "Reading Platform (ንባብ)",
-    subtitle: "Mobile-First Bilingual (Amharic / English) Reading Platform",
-    date: "November 2026",
+    subtitle: "Mobile-First Bilingual (Amharic / English) Reading Platform & Android App",
+    date: "December 2026",
     role: "Sole Creator & Engineer",
     featured: true,
     summary:
-      "A mobile-first bilingual (Amharic / English) reading and PDF-to-book publishing platform built with Flask, Neon PostgreSQL, Backblaze B2, and GitHub Actions. Combines a distraction-free editorial reader (Linen, Branna, and Ink paper surfaces), chapter progress tracking, pre-generated audio narration, and an asynchronous OCR + Gemini structuring pipeline that converts uploaded PDFs into reviewable multi-chapter books.",
+      "A mobile-first bilingual (Amharic / English) reading and PDF-to-book publishing platform built with Flask, Neon PostgreSQL, Backblaze B2, GitHub Actions, and a native Flutter Android client (`com.nebab.nebab_mobile`). Combines a distraction-free editorial reader (Linen, Branna, and Ink paper surfaces), offline SQLite chapter caching, pre-generated audio narration, and an asynchronous OCR + Gemini/Groq structuring pipeline that converts uploaded PDFs into reviewable multi-chapter books.",
     liveUrl: "https://nbab.vercel.app/",
     repoUrl: "https://github.com/worku404/The-48-law-of-power",
+    apkUrl: "https://github.com/worku404/nbab/releases/download/v0.1.0/Nebab-v0.1.0-arm64.apk",
     repoVisibility: "public",
+    youtubeId: "kNjBRxdXgsQ",
     stack: [
       "Flask",
       "Python",
+      "Flutter (Android)",
+      "Dart",
+      "SQLite (Offline Cache)",
+      "flutter_secure_storage",
       "PostgreSQL (Neon)",
       "Backblaze B2",
       "Tesseract OCR",
       "Gemini API",
+      "Groq API",
       "GitHub Actions",
       "Markdown + Bleach",
       "Pre-generated MP3 Audio",
@@ -307,11 +315,13 @@ export const projects: readonly ProjectItem[] = [
     ],
     highlights: [
       "Built a bilingual (`አማ / EN`) home dashboard, 12-per-page paginated library (`/books`) with 200 WPM reading-time estimates, and an editorial reader offering Linen, Branna, and Ink paper surfaces, adjustable text size (`A-` / `A+`), inline figures, and a collapsible chapter sidebar.",
-      "Engineered a direct-to-B2 PDF upload and async processing pipeline (`25 MB / 250 pages` limit): a GitHub Actions worker runs a 10-page TOC preflight, extracts text with Tesseract OCR fallback, structures 9,000-character chunks through Gemini, validates coverage against source text, and checkpoints each accepted segment for resumable retries.",
+      "Built a native Flutter Android client (`flutterApp/`, `com.nebab.nebab_mobile`) against `/api/mobile/v1/*` with signed Flask session cookies in `flutter_secure_storage`, account-scoped SQLite (`nebab_offline.db`, schema v5) for offline chapters and inline assets, ETag (`If-None-Match`) revalidation, local-first chapter editing, and direct-to-B2 PDF upload queuing.",
+      "Engineered a direct-to-B2 PDF upload and async processing pipeline (`25 MB / 250 pages` limit): a GitHub Actions worker runs a 10-page TOC preflight, extracts text with Tesseract OCR fallback, structures 9,000-character chunks through Gemini/Groq, validates coverage against source text, and checkpoints each accepted segment for resumable retries.",
       "Built an author draft studio for chapter editing and cover updates alongside an admin moderation queue (`Approve & Publish` or structured rejection reasons) and HTTP Range streaming for pre-generated Amharic and English MP3 narration.",
     ],
     architectureNotes: [
       "Decouples web serving on Vercel (`api/index.py`) from long-running PDF extraction and OCR on GitHub Actions, sharing durable state in Neon PostgreSQL and private artifacts in Backblaze B2.",
+      "The Flutter Android client talks only to the Flask origin (`API_BASE_URL`) and short-lived presigned upload URLs—never holding database, B2, GitHub, or AI credentials—while keeping reading progress local to the device.",
       "Auto-discovers file-based Markdown books via `BookService` alongside database-backed user uploads (`users`, `book_enrollments`, `book_likes`, `chapter_progress`, `chapter_likes`), with local SQLite fallback and isolated `pytest` suites.",
     ],
     screenshots: [],

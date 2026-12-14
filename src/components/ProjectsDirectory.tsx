@@ -45,6 +45,16 @@ function ProjectRow({ project }: { readonly project: ProjectItem }) {
             Live site
           </a>
         )}
+        {project.apkUrl && (
+          <a
+            href={project.apkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="content-link inline-flex min-h-8 items-center text-[var(--text-muted)]"
+          >
+            Android APK
+          </a>
+        )}
         {project.repoUrl ? (
           <a
             href={project.repoUrl}

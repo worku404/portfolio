@@ -6,7 +6,7 @@ summary: "The languages, frameworks, databases, and infrastructure tools I build
 order: 4
 ---
 
-I choose boring, proven infrastructure wherever possible so project complexity stays focused on the product problem. See how these tools come together across my [projects](/projects) and [Django & FastAPI backends note](/notes/django-fastapi-architecture).
+I choose boring, proven infrastructure wherever possible so project complexity stays focused on the product problem. See how these tools come together across my [projects](/projects), [Django & FastAPI backends note](/notes/django-fastapi-architecture), [Nebab PDF Pipeline](/notes/nebab-pdf-pipeline), and [Nebab Flutter Android Client](/notes/nebab-flutter-client).
 
 ## Backend & APIs
 
@@ -18,7 +18,11 @@ I choose boring, proven infrastructure wherever possible so project complexity s
 
 - **PostgreSQL & PostGIS:** Relational modeling, `pg_trgm` fuzzy search, geospatial distance queries
 - **Redis:** Cache layer, broker, channel layer, recommendation scoring ([My Shop](/projects/my-shop))
-- **Cloud Storage:** AWS S3 ([BunaVision](/projects/bunavision)), Neon Serverless Postgres ([Reading Platform (ንባብ)](/projects/nbab))
+- **Cloud Storage:** AWS S3 ([BunaVision](/projects/bunavision)), Backblaze B2 ([Reading Platform (ንባብ)](/projects/nbab)), Neon Serverless Postgres ([Reading Platform (ንባብ)](/projects/nbab))
+
+## Mobile & Offline
+
+- **Flutter & Dart (Android):** Native mobile client (`com.nebab.nebab_mobile`) with SQLite offline chapter/asset caching (`nebab_offline.db`), `flutter_secure_storage` for signed Flask session cookies, ETag (`If-None-Match`) revalidation, and local-first chapter editing ([Reading Platform (ንባብ)](/projects/nbab) · [Nebab Flutter Android Client](/notes/nebab-flutter-client) · [Android APK v0.1.0](https://github.com/worku404/nbab/releases/download/v0.1.0/Nebab-v0.1.0-arm64.apk))
 
 ## Frontend & Publishing
 
@@ -28,4 +32,4 @@ I choose boring, proven infrastructure wherever possible so project complexity s
 
 - **Containers & Ops:** Docker, Docker Compose, Nginx, uWSGI, Gunicorn, GitHub Actions, Azure App Service, Vercel
 - **Payments & Messaging:** Chapa Payments, Stripe API, Telegram Bot API, VAPID Web Push
-- **AI Tooling:** Gemini API ([StudyVerse](/projects/studyverse), [BunaVision](/projects/bunavision), [Gold Blog](/projects/gold-blog)), OpenAI API, YOLOv8 / ONNX Runtime
+- **AI Tooling:** Gemini API ([StudyVerse](/projects/studyverse), [BunaVision](/projects/bunavision), [Gold Blog](/projects/gold-blog), [Reading Platform (ንባብ)](/projects/nbab)), Groq API ([Reading Platform (ንባብ)](/projects/nbab)), OpenAI API, YOLOv8 / ONNX Runtime, Tesseract OCR ([Reading Platform (ንባብ)](/projects/nbab))

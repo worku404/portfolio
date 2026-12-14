@@ -57,6 +57,11 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
               Live deployment
             </a>
           )}
+          {project.apkUrl && (
+            <a href={project.apkUrl} target="_blank" rel="noopener noreferrer">
+              Android APK (v0.1.0)
+            </a>
+          )}
           {project.repoUrl ? (
             <a href={project.repoUrl} target="_blank" rel="noopener noreferrer">
               Source repository
